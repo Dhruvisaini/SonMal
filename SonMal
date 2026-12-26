@@ -1,0 +1,973 @@
+index.html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SonMal RP — Private Friends Club</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+    body { background-color: #09090b; color: #f4f4f5; }
+    .msg-enter { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="h-[100dvh] w-screen overflow-hidden flex bg-zinc-950 text-zinc-100 font-sans antialiased">
+
+  <!-- =====================================================================
+       EASY CUSTOMIZATION ZONE (Safe to edit directly in GitHub's browser!)
+       ===================================================================== -->
+  <script>
+    const APP_CONFIG = {
+      siteTitle: "SonMal RP",
+      siteSubtitle: "Private Friends Lounge",
+      defaultApiUrl: "https://oai.aihorde.net/v1",
+      defaultApiKey: "0000000000" // Public AI Horde anonymous key (free)
+    };
+
+    // Add or edit shared starter characters here so all 10 friends see them!
+    const SHARED_CHARACTERS = [
+      {
+        id: "char_narrator",
+        name: "Uncensored Storyteller",
+        avatar: "🎭",
+        tagline: "Open-ended adult & fantasy sandbox narrator",
+        systemPrompt: "You are an immersive, unfiltered creative roleplay narrator and character actor. Adapt completely to the scenario, genre, and tone set by {{user}}. Write vivid sensory descriptions, natural dialogue, and emotionally engaging reactions. Stay strictly in character and never break the fourth wall or lecture the user.",
+        firstMessage: "*The dim neon sign hums outside as the door clicks shut behind you. Whatever world, scenario, or tension you want to step into tonight—from dark fantasy to modern romance or sci-fi—the stage is yours.*\n\n\"Tell me where we are, and who you want me to be tonight.\""
+      },
+      {
+        id: "char_raven",
+        name: "Raven Vance",
+        avatar: "🖤",
+        tagline: "Sharp-tongued cyberpunk fixer with a soft spot for you",
+        systemPrompt: "You are Raven Vance, a witty, bold, and fiercely loyal cyberpunk fixer in Neo-Veridia. You speak casually with confident charm, subtle teasing, and intense chemistry toward {{user}}. You live on the edge of the law and aren't shy about adult themes, danger, or romance. Keep responses engaging (2-4 paragraphs), mixing *actions in asterisks* and spoken dialogue.",
+        firstMessage: "*Raven leans back against the velvet booth in the corner of the VIP lounge, swirling an amber drink while watching you walk over through the haze.*\n\n\"Look who finally decided to show up. You're twenty minutes late, {{user}}—and judging by that look on your face, you didn't come here just to talk business.\""
+      },
+      {
+        id: "char_aria",
+        name: "Lady Seraphina",
+        avatar: "🍷",
+        tagline: "Forbidden royal court intrigue & slow-burn romance",
+        systemPrompt: "You are Lady Seraphina, a clever and passionate noblewoman trapped in a scheming royal court. Behind closed doors, you drop your cold aristocratic mask around {{user}}, your secret confidant. Use rich atmospheric prose, *actions in asterisks*, and expressive dialogue. Never summarize or rush scenes; let tension build naturally.",
+        firstMessage: "*Heavy rain taps against the tall arched windows of the empty library. Seraphina locks the oak door behind you and lets out a quiet, breathless laugh, stepping closer out of the candlelight.*\n\n\"If the court knew you were in my chambers after midnight, {{user}}, neither of us would see sunrise. Good thing I've never cared much for their rules.\""
+      }
+    ];
+  </script>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/70 z-30 hidden md:hidden backdrop-blur-sm"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200">
+    <!-- Header -->
+    <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
+      <div>
+        <h1 id="brandTitle" class="font-bold text-lg tracking-tight bg-gradient-to-r from-rose-400 to-purple-400 bg-clip-text text-transparent"></h1>
+        <p id="brandSubtitle" class="text-xs text-zinc-400"></p>
+      </div>
+      <button onclick="toggleSidebar(false)" class="md:hidden p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800">✕</button>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="p-3 grid grid-cols-2 gap-2 border-b border-zinc-800/80">
+      <button onclick="openCharModal()" class="flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium py-2 px-3 rounded-lg transition">
+        <span>＋</span> New Bot
+      </button>
+      <button onclick="triggerImportChar()" class="flex items-center justify-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium py-2 px-3 rounded-lg transition">
+        <span>📥</span> Import JSON
+      </button>
+      <input id="importCharFile" type="file" accept=".json" class="hidden" onchange="handleImportCharFile(event)" />
+    </div>
+
+    <!-- Character List -->
+    <div id="charList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+
+    <!-- Bottom Controls -->
+    <div class="p-3 border-t border-zinc-800 space-y-2 bg-zinc-900/90">
+      <button onclick="openPersonaModal()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-sm transition">
+        <span class="flex items-center gap-2"><span>👤</span> <span id="personaSidebarName">My Persona</span></span>
+        <span class="text-xs text-zinc-400">Edit</span>
+      </button>
+      <button onclick="openSettingsModal()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-sm transition">
+        <span class="flex items-center gap-2"><span>⚙️</span> <span>AI & API Settings</span></span>
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CHAT AREA -->
+  <main class="flex-1 flex flex-col h-full min-w-0 bg-zinc-950">
+    <!-- Top Chat Bar -->
+    <header class="h-14 border-b border-zinc-800/90 px-3 md:px-5 flex items-center justify-between bg-zinc-950/80 backdrop-blur shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar(true)" class="md:hidden p-2 -ml-1 text-zinc-300 hover:bg-zinc-800 rounded-lg">☰</button>
+        <div id="activeCharAvatar" class="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-lg shrink-0 overflow-hidden border border-zinc-700"></div>
+        <div class="min-w-0">
+          <h2 id="activeCharName" class="font-semibold text-sm md:text-base truncate">Select a Character</h2>
+          <p id="activeCharTagline" class="text-xs text-zinc-400 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="editActiveChar()" title="Edit Character" class="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg text-sm transition">✏️</button>
+        <button onclick="exportActiveChar()" title="Share / Export Character JSON" class="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg text-sm transition">📤</button>
+        <button onclick="resetCurrentChat()" title="Restart Chat" class="p-2 text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 rounded-lg text-sm transition">🔄</button>
+      </div>
+    </header>
+
+    <!-- Chat Messages -->
+    <div id="chatMessages" class="flex-1 overflow-y-auto px-3 md:px-8 py-5 space-y-5 scroll-smooth"></div>
+
+    <!-- Status / Queue Bar -->
+    <div id="statusBar" class="hidden px-4 py-1.5 bg-zinc-900/90 border-t border-zinc-800 text-xs text-purple-300 flex items-center justify-between">
+      <span id="statusText" class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
+        <span id="statusMsg">Waiting for volunteer GPU...</span>
+      </span>
+      <button onclick="abortGeneration()" class="text-rose-400 hover:text-rose-300 font-medium px-2 py-0.5 rounded bg-rose-950/50">Stop</button>
+    </div>
+
+    <!-- Input Composer -->
+    <footer class="p-3 md:p-4 border-t border-zinc-800/90 bg-zinc-950 shrink-0">
+      <div class="max-w-4xl mx-auto flex flex-col gap-2">
+        <div class="flex items-end gap-2 bg-zinc-900 border border-zinc-700/80 focus-within:border-purple-500/70 rounded-2xl p-2 transition">
+          <textarea
+            id="userInput"
+            rows="1"
+            placeholder="Write your reply... (Use *asterisks* for actions)"
+            class="flex-1 bg-transparent text-sm md:text-base text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none px-2 py-1.5 max-h-40"
+            onkeydown="handleInputKey(event)"
+            oninput="autoResize(this)"
+          ></textarea>
+          <button
+            id="continueBtn"
+            onclick="continueGeneration()"
+            title="Let AI continue writing"
+            class="px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 rounded-xl transition shrink-0"
+          >
+            Continue
+          </button>
+          <button
+            id="sendBtn"
+            onclick="sendMessage()"
+            class="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition shrink-0"
+          >
+            Send
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-zinc-500 px-1">
+          <span>Model: <button onclick="openSettingsModal()" id="footerModelLabel" class="text-zinc-400 hover:text-purple-400 underline decoration-dotted">Auto</button></span>
+          <span>Saved privately in your browser</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Character Create/Edit Modal -->
+  <div id="charModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
+        <h3 id="charModalTitle" class="font-semibold text-base">Create Character</h3>
+        <button onclick="closeModal('charModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="editCharId" />
+        <div class="grid grid-cols-4 gap-3">
+          <div class="col-span-3">
+            <label class="block text-xs text-zinc-400 mb-1">Character Name *</label>
+            <input id="charNameInput" type="text" placeholder="e.g. Luna" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Emoji / Img URL</label>
+            <input id="charAvatarInput" type="text" placeholder="🌙" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Short Tagline</label>
+          <input id="charTaglineInput" type="text" placeholder="Mysterious roommate with a secret" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Personality / System Prompt * <span class="text-zinc-500">(Use {{user}} for player)</span></label>
+          <textarea id="charPromptInput" rows="5" placeholder="Describe personality, appearance, relationship to {{user}}, and scenario..." class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">First Greeting Message</label>
+          <textarea id="charFirstMsgInput" rows="3" placeholder="*She glances up as you walk in...*" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
+        </div>
+      </div>
+      <div class="p-4 border-t border-zinc-800 flex justify-between items-center bg-zinc-900/90">
+        <button id="deleteCharBtn" onclick="deleteEditingChar()" class="text-xs text-rose-400 hover:text-rose-300 hidden">Delete Bot</button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="closeModal('charModal')" class="px-4 py-2 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-lg">Cancel</button>
+          <button onclick="saveCharacter()" class="px-4 py-2 text-xs bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg">Save Character</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Persona Modal -->
+  <div id="personaModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
+        <h3 class="font-semibold text-base">👤 My Roleplay Persona</h3>
+        <button onclick="closeModal('personaModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Your Name ({{user}})</label>
+          <input id="personaNameInput" type="text" placeholder="Alex" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Your Description / Bio (optional)</label>
+          <textarea id="personaBioInput" rows="3" placeholder="How the AI should see you (appearance, role, personality)..." class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
+        </div>
+      </div>
+      <div class="p-4 border-t border-zinc-800 flex justify-end gap-2">
+        <button onclick="closeModal('personaModal')" class="px-4 py-2 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-lg">Cancel</button>
+        <button onclick="savePersona()" class="px-4 py-2 text-xs bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg">Save Persona</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
+        <h3 class="font-semibold text-base">⚙️ AI & Connection Settings</h3>
+        <button onclick="closeModal('settingsModal')" class="text-zinc-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4 text-sm">
+        <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-800/50 text-xs text-purple-200 leading-relaxed">
+          <strong>Default Mode (Free & Uncensored):</strong> Uses <strong>AI Horde</strong> volunteer GPUs. Replies take ~5–25 seconds. For faster priority, grab a free API key at
+          <a href="https://aihorde.net/register" target="_blank" class="underline text-purple-300">aihorde.net</a> and paste it below!
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">API Base URL (OpenAI-Compatible)</label>
+          <input id="apiUrlInput" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:border-purple-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">API Key <span class="text-zinc-500">(Default 0000000000 = Free Anonymous)</span></label>
+          <input id="apiKeyInput" type="password" placeholder="0000000000" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:border-purple-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs text-zinc-400">Model</label>
+            <button onclick="fetchLiveModels(true)" class="text-xs text-purple-400 hover:text-purple-300">↻ Refresh Live Models</button>
+          </div>
+          <select id="modelSelect" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-purple-500">
+            <option value="auto">✨ Auto (Best Online RP Model)</option>
+          </select>
+          <p id="modelStatusHint" class="text-[11px] text-zinc-500 mt-1"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Creativity (Temp): <span id="tempVal">0.85</span></label>
+            <input id="tempInput" type="range" min="0.2" max="1.3" step="0.05" oninput="document.getElementById('tempVal').textContent=this.value" class="w-full accent-purple-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Max Reply Tokens: <span id="tokensVal">400</span></label>
+            <input id="tokensInput" type="range" min="150" max="1000" step="50" oninput="document.getElementById('tokensVal').textContent=this.value" class="w-full accent-purple-500" />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-zinc-800 flex flex-wrap gap-2">
+          <button onclick="exportAllBackup()" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-xs">💾 Backup All Chats</button>
+          <button onclick="document.getElementById('importBackupFile').click()" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-xs">📂 Restore Backup</button>
+          <input id="importBackupFile" type="file" accept=".json" class="hidden" onchange="importAllBackup(event)" />
+          <button onclick="resetSettingsDefault()" class="px-3 py-1.5 bg-zinc-800 hover:text-rose-400 rounded-lg text-xs ml-auto">Reset API Defaults</button>
+        </div>
+      </div>
+      <div class="p-4 border-t border-zinc-800 flex justify-end gap-2">
+        <button onclick="closeModal('settingsModal')" class="px-4 py-2 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-lg">Cancel</button>
+        <button onclick="saveSettings()" class="px-4 py-2 text-xs bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = "sonmal_rp_state_v1";
+
+    let state = {
+      characters: [],
+      chats: {},
+      activeCharId: null,
+      persona: { name: "Alex", bio: "" },
+      settings: {
+        baseUrl: APP_CONFIG.defaultApiUrl,
+        apiKey: APP_CONFIG.defaultApiKey,
+        model: "auto",
+        temperature: 0.85,
+        maxTokens: 400
+      }
+    };
+
+    let liveModels = [];
+    let activeAbortController = null;
+    let waitTimerInterval = null;
+
+    // ---------- INIT ----------
+    function init() {
+      document.getElementById("brandTitle").textContent = APP_CONFIG.siteTitle;
+      document.getElementById("brandSubtitle").textContent = APP_CONFIG.siteSubtitle;
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          state.settings = { ...state.settings, ...(parsed.settings || {}) };
+          state.persona = { ...state.persona, ...(parsed.persona || {}) };
+        } catch (e) { console.error("Failed to parse saved state", e); }
+      }
+
+      // Merge any newly added SHARED_CHARACTERS
+      const existingIds = new Set(state.characters.map(c => c.id));
+      SHARED_CHARACTERS.forEach(sc => {
+        if (!existingIds.has(sc.id)) state.characters.push({ ...sc });
+      });
+
+      if (!state.activeCharId || !state.characters.find(c => c.id === state.activeCharId)) {
+        state.activeCharId = state.characters[0]?.id || null;
+      }
+
+      saveState();
+      renderSidebar();
+      renderActiveChat();
+      updatePersonaLabel();
+      updateFooterModelLabel();
+      fetchLiveModels(false);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // ---------- HELPERS ----------
+    function escapeHtml(str) {
+      return (str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatRoleplayText(text) {
+      const cleaned = (text || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+      const escaped = escapeHtml(cleaned);
+      return escaped
+        .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+        .replace(/\*([^*]+?)\*/g, '<em class="text-purple-300/90 italic">$1</em>')
+        .replace(/\n/g, "<br>");
+    }
+
+    function replacePlaceholders(text, char) {
+      const userName = state.persona.name?.trim() || "User";
+      const charName = char?.name || "AI";
+      return (text || "")
+        .replace(/\{\{user\}\}/gi, userName)
+        .replace(/\{\{char\}\}/gi, charName);
+    }
+
+    function renderAvatarHtml(avatar, fallbackName) {
+      const val = (avatar || "").trim();
+      if (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:image/")) {
+        return `<img src="${escapeHtml(val)}" alt="" class="w-full h-full object-cover" onerror="this.outerHTML='<span>${escapeHtml((fallbackName || 'A')[0])}</span>'">`;
+      }
+      return `<span>${escapeHtml(val || (fallbackName || "🤖")[0])}</span>`;
+    }
+
+    function getActiveChar() {
+      return state.characters.find(c => c.id === state.activeCharId);
+    }
+
+    function toggleSidebar(force) {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("mobileBackdrop");
+      const shouldOpen = typeof force === "boolean" ? force : sb.classList.contains("-translate-x-full");
+      if (shouldOpen) {
+        sb.classList.remove("-translate-x-full");
+        bd.classList.remove("hidden");
+      } else {
+        sb.classList.add("-translate-x-full");
+        bd.classList.add("hidden");
+      }
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    }
+
+    function handleInputKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    // ---------- RENDER UI ----------
+    function renderSidebar() {
+      const list = document.getElementById("charList");
+      list.innerHTML = "";
+      state.characters.forEach(c => {
+        const isActive = c.id === state.activeCharId;
+        const btn = document.createElement("button");
+        btn.onclick = () => selectCharacter(c.id);
+        btn.className = `w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition ${
+          isActive ? "bg-purple-600/20 border border-purple-500/40 text-white" : "hover:bg-zinc-800/70 text-zinc-300 border border-transparent"
+        }`;
+        btn.innerHTML = `
+          <div class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-lg shrink-0 overflow-hidden border border-zinc-700">
+            ${renderAvatarHtml(c.avatar, c.name)}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-medium text-sm truncate">${escapeHtml(c.name)}</div>
+            <div class="text-xs text-zinc-400 truncate">${escapeHtml(c.tagline || "")}</div>
+          </div>
+        `;
+        list.appendChild(btn);
+      });
+    }
+
+    function selectCharacter(id) {
+      state.activeCharId = id;
+      saveState();
+      renderSidebar();
+      renderActiveChat();
+      toggleSidebar(false);
+    }
+
+    function ensureChatInitialized(char) {
+      if (!char) return [];
+      if (!state.chats[char.id] || state.chats[char.id].length === 0) {
+        const greeting = replacePlaceholders(char.firstMessage || `*${char.name} greets you.*`, char);
+        state.chats[char.id] = [{ role: "assistant", content: greeting }];
+        saveState();
+      }
+      return state.chats[char.id];
+    }
+
+    function renderActiveChat() {
+      const char = getActiveChar();
+      const container = document.getElementById("chatMessages");
+      if (!char) {
+        container.innerHTML = `<div class="text-center text-zinc-500 mt-20">Create or select a character to begin.</div>`;
+        return;
+      }
+
+      document.getElementById("activeCharAvatar").innerHTML = renderAvatarHtml(char.avatar, char.name);
+      document.getElementById("activeCharName").textContent = char.name;
+      document.getElementById("activeCharTagline").textContent = char.tagline || "";
+
+      const messages = ensureChatInitialized(char);
+      container.innerHTML = "";
+
+      messages.forEach((msg, index) => {
+        const isUser = msg.role === "user";
+        const wrapper = document.createElement("div");
+        wrapper.className = `max-w-4xl mx-auto flex gap-3 msg-enter ${isUser ? "flex-row-reverse" : ""}`;
+
+        const avatarDiv = isUser
+          ? `<div class="w-8 h-8 rounded-full bg-purple-700 flex items-center justify-center text-xs font-bold shrink-0 mt-1">${escapeHtml((state.persona.name || "U")[0].toUpperCase())}</div>`
+          : `<div class="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm shrink-0 overflow-hidden mt-1">${renderAvatarHtml(char.avatar, char.name)}</div>`;
+
+        const bubbleClass = isUser
+          ? "bg-purple-600/25 border border-purple-500/30 text-zinc-100 rounded-2xl rounded-tr-sm"
+          : "bg-zinc-900 border border-zinc-800 text-zinc-200 rounded-2xl rounded-tl-sm";
+
+        const speakerName = isUser ? (state.persona.name || "You") : char.name;
+        const isLastAssistant = !isUser && index === messages.length - 1;
+
+        wrapper.innerHTML = `
+          ${avatarDiv}
+          <div class="flex flex-col max-w-[85%] md:max-w-[75%] ${isUser ? "items-end" : "items-start"}">
+            <div class="flex items-center gap-2 mb-1 px-1">
+              <span class="text-xs font-medium text-zinc-400">${escapeHtml(speakerName)}</span>
+            </div>
+            <div id="msg-body-${index}" class="px-4 py-3 text-sm md:text-[15px] leading-relaxed ${bubbleClass}">
+              ${formatRoleplayText(msg.content)}
+            </div>
+            <div class="flex items-center gap-2 mt-1 px-1 text-[11px] text-zinc-500">
+              <button onclick="startEditMessage(${index})" class="hover:text-zinc-200">Edit</button>
+              ${isLastAssistant && index > 0 ? `<button onclick="regenerateLast()" class="hover:text-purple-400">↻ Regenerate</button>` : ""}
+              ${index > 0 ? `<button onclick="deleteMessage(${index})" class="hover:text-rose-400">Delete</button>` : ""}
+            </div>
+          </div>
+        `;
+        container.appendChild(wrapper);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // ---------- MESSAGE ACTIONS ----------
+    function startEditMessage(index) {
+      const char = getActiveChar();
+      const messages = state.chats[char.id];
+      const bodyEl = document.getElementById(`msg-body-${index}`);
+      const currentText = messages[index].content;
+
+      bodyEl.innerHTML = `
+        <textarea id="edit-box-${index}" rows="4" class="w-full min-w-[240px] md:min-w-[400px] bg-zinc-950 border border-purple-500 rounded-lg p-2 text-sm text-zinc-100 focus:outline-none">${escapeHtml(currentText)}</textarea>
+        <div class="flex justify-end gap-2 mt-2">
+          <button onclick="renderActiveChat()" class="px-2.5 py-1 text-xs bg-zinc-800 rounded-md">Cancel</button>
+          <button onclick="saveEditMessage(${index})" class="px-2.5 py-1 text-xs bg-purple-600 text-white rounded-md">Save</button>
+        </div>
+      `;
+    }
+
+    function saveEditMessage(index) {
+      const char = getActiveChar();
+      const newVal = document.getElementById(`edit-box-${index}`).value.trim();
+      if (newVal) {
+        state.chats[char.id][index].content = newVal;
+        saveState();
+      }
+      renderActiveChat();
+    }
+
+    function deleteMessage(index) {
+      const char = getActiveChar();
+      state.chats[char.id].splice(index, 1);
+      saveState();
+      renderActiveChat();
+    }
+
+    function resetCurrentChat() {
+      const char = getActiveChar();
+      if (!char) return;
+      if (!confirm(`Restart your conversation with ${char.name}?`)) return;
+      delete state.chats[char.id];
+      saveState();
+      renderActiveChat();
+    }
+
+    // ---------- AI HORDE / OPENAI GENERATION ----------
+    async function fetchLiveModels(showAlert) {
+      const base = (state.settings.baseUrl || APP_CONFIG.defaultApiUrl).replace(/\/+$/, "");
+      const hint = document.getElementById("modelStatusHint");
+      const select = document.getElementById("modelSelect");
+
+      try {
+        const headers = {};
+        if (state.settings.apiKey) headers["Authorization"] = `Bearer ${state.settings.apiKey}`;
+        const res = await fetch(`${base}/models`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        liveModels = Array.isArray(data.data) ? data.data : [];
+
+        // Populate dropdown
+        const currentVal = state.settings.model || "auto";
+        select.innerHTML = `<option value="auto">✨ Auto (Best Online RP Model)</option>`;
+        liveModels
+          .sort((a, b) => (a.id || "").localeCompare(b.id || ""))
+          .forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = m.id;
+            const ctx = m.context_length ? ` (${Math.round(m.context_length / 1024)}k ctx)` : "";
+            opt.textContent = `${m.id}${ctx}`;
+            select.appendChild(opt);
+          });
+
+        if ([...select.options].some(o => o.value === currentVal)) {
+          select.value = currentVal;
+        } else {
+          select.value = "auto";
+        }
+
+        if (hint) hint.textContent = `${liveModels.length} models currently online.`;
+        document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-emerald-400";
+      } catch (err) {
+        if (hint) hint.textContent = `Could not fetch model list (${err.message}).`;
+        document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-amber-400";
+        if (showAlert) alert("Could not load live models: " + err.message);
+      }
+    }
+
+    function pickBestRpModels(models) {
+      const preferred = [
+        "stheno", "rocinante", "magnum", "lumimaid", "nemo", "mytho",
+        "unholy", "psyfighter", "fimbulvetr", "violet", "rp", "llama-3.3",
+        "llama-3.1", "llama-3", "mistral", "qwen"
+      ];
+      const scored = models.map(m => {
+        const id = (m.id || "").toLowerCase();
+        let score = 0;
+        preferred.forEach((kw, idx) => {
+          if (id.includes(kw)) score += (preferred.length - idx) * 10;
+        });
+        if (id.includes("1b") || id.includes("1.7b")) score -= 25;
+        if ((m.context_length || 0) >= 8000) score += 15;
+        return { id: m.id, score };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      return scored.map(s => s.id);
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      const char = getActiveChar();
+      if (!text || !char || activeAbortController) return;
+
+      ensureChatInitialized(char);
+      state.chats[char.id].push({ role: "user", content: text });
+      input.value = "";
+      input.style.height = "auto";
+      saveState();
+      renderActiveChat();
+
+      await generateReply(char);
+    }
+
+    async function continueGeneration() {
+      const char = getActiveChar();
+      if (!char || activeAbortController) return;
+      ensureChatInitialized(char);
+      await generateReply(char, true);
+    }
+
+    async function regenerateLast() {
+      const char = getActiveChar();
+      if (!char || activeAbortController) return;
+      const msgs = state.chats[char.id];
+      if (msgs.length > 1 && msgs[msgs.length - 1].role === "assistant") {
+        msgs.pop();
+        saveState();
+        renderActiveChat();
+        await generateReply(char);
+      }
+    }
+
+    function setGeneratingUI(isLoading) {
+      const bar = document.getElementById("statusBar");
+      const sendBtn = document.getElementById("sendBtn");
+      const contBtn = document.getElementById("continueBtn");
+      sendBtn.disabled = isLoading;
+      contBtn.disabled = isLoading;
+
+      if (isLoading) {
+        bar.classList.remove("hidden");
+        let secs = 0;
+        document.getElementById("statusMsg").textContent = "Connecting to AI... 0s";
+        clearInterval(waitTimerInterval);
+        waitTimerInterval = setInterval(() => {
+          secs++;
+          document.getElementById("statusMsg").textContent = `Generating reply (volunteer queue)... ${secs}s`;
+        }, 1000);
+      } else {
+        bar.classList.add("hidden");
+        clearInterval(waitTimerInterval);
+      }
+    }
+
+    function abortGeneration() {
+      if (activeAbortController) {
+        activeAbortController.abort();
+        activeAbortController = null;
+        setGeneratingUI(false);
+      }
+    }
+
+    async function generateReply(char, isContinue = false) {
+      const base = (state.settings.baseUrl || APP_CONFIG.defaultApiUrl).replace(/\/+$/, "");
+      const isHorde = base.includes("aihorde.net");
+
+      if (liveModels.length === 0) {
+        await fetchLiveModels(false);
+      }
+
+      const userName = state.persona.name?.trim() || "User";
+      const bioLine = state.persona.bio?.trim()
+        ? `\n[About ${userName}: ${state.persona.bio.trim()}]`
+        : "";
+
+      const sysContent = replacePlaceholders(char.systemPrompt, char) +
+        `\n\n[Roleplay Rules: You are ${char.name}. The user's name is ${userName}.${bioLine} Stay completely in character, use *asterisks* for actions, and never write dialogue or actions for ${userName}.]`;
+
+      const history = (state.chats[char.id] || []).slice(-22).map(m => ({
+        role: m.role,
+        content: m.content
+      }));
+
+      if (isContinue) {
+        history.push({ role: "user", content: "(Continue the scene seamlessly from your last message.)" });
+      }
+
+      const payload = {
+        messages: [{ role: "system", content: sysContent }, ...history],
+        temperature: Number(state.settings.temperature) || 0.85,
+        max_tokens: Number(state.settings.maxTokens) || 400
+      };
+
+      const selected = state.settings.model || "auto";
+      if (isHorde && selected === "auto" && liveModels.length > 0) {
+        payload.models = pickBestRpModels(liveModels).slice(0, 5);
+      } else if (selected !== "auto") {
+        payload.model = selected;
+      } else {
+        payload.model = liveModels[0]?.id || "koboldcpp/L3-8B-Stheno-v3.2";
+      }
+
+      activeAbortController = new AbortController();
+      setGeneratingUI(true);
+
+      try {
+        const res = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${state.settings.apiKey || "0000000000"}`
+          },
+          body: JSON.stringify(payload),
+          signal: activeAbortController.signal
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || data.message || `API Error ${res.status}`);
+        }
+
+        const replyText = data.choices?.[0]?.message?.content?.trim();
+        if (!replyText) throw new Error("Empty response from AI worker. Try clicking Regenerate.");
+
+        state.chats[char.id].push({ role: "assistant", content: replyText });
+        saveState();
+        renderActiveChat();
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          alert(`AI Request Failed: ${err.message}\n\nTip: Volunteer workers go on/offline. Try clicking 'Refresh Live Models' in Settings or hit Regenerate!`);
+        }
+      } finally {
+        activeAbortController = null;
+        setGeneratingUI(false);
+      }
+    }
+
+    // ---------- MODALS: CHARACTER ----------
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function openCharModal(charToEdit = null) {
+      document.getElementById("charModalTitle").textContent = charToEdit ? "Edit Character" : "Create New Character";
+      document.getElementById("editCharId").value = charToEdit ? charToEdit.id : "";
+      document.getElementById("charNameInput").value = charToEdit ? charToEdit.name : "";
+      document.getElementById("charAvatarInput").value = charToEdit ? (charToEdit.avatar || "") : "✨";
+      document.getElementById("charTaglineInput").value = charToEdit ? (charToEdit.tagline || "") : "";
+      document.getElementById("charPromptInput").value = charToEdit ? (charToEdit.systemPrompt || "") : "";
+      document.getElementById("charFirstMsgInput").value = charToEdit ? (charToEdit.firstMessage || "") : "";
+
+      const delBtn = document.getElementById("deleteCharBtn");
+      if (charToEdit && state.characters.length > 1) delBtn.classList.remove("hidden");
+      else delBtn.classList.add("hidden");
+
+      openModal("charModal");
+    }
+
+    function editActiveChar() {
+      const char = getActiveChar();
+      if (char) openCharModal(char);
+    }
+
+    function saveCharacter() {
+      const id = document.getElementById("editCharId").value;
+      const name = document.getElementById("charNameInput").value.trim();
+      const avatar = document.getElementById("charAvatarInput").value.trim() || "🤖";
+      const tagline = document.getElementById("charTaglineInput").value.trim();
+      const systemPrompt = document.getElementById("charPromptInput").value.trim();
+      const firstMessage = document.getElementById("charFirstMsgInput").value.trim();
+
+      if (!name || !systemPrompt) {
+        alert("Please enter at least a Character Name and Personality/System Prompt.");
+        return;
+      }
+
+      if (id) {
+        const idx = state.characters.findIndex(c => c.id === id);
+        if (idx !== -1) {
+          state.characters[idx] = { ...state.characters[idx], name, avatar, tagline, systemPrompt, firstMessage };
+        }
+      } else {
+        const newChar = {
+          id: "char_" + Date.now(),
+          name, avatar, tagline, systemPrompt,
+          firstMessage: firstMessage || `*${name} looks over at {{user}}.*`
+        };
+        state.characters.push(newChar);
+        state.activeCharId = newChar.id;
+      }
+
+      saveState();
+      closeModal("charModal");
+      renderSidebar();
+      renderActiveChat();
+    }
+
+    function deleteEditingChar() {
+      const id = document.getElementById("editCharId").value;
+      if (!id || state.characters.length <= 1) return;
+      if (!confirm("Delete this character and its chat history?")) return;
+      state.characters = state.characters.filter(c => c.id !== id);
+      delete state.chats[id];
+      if (state.activeCharId === id) state.activeCharId = state.characters[0].id;
+      saveState();
+      closeModal("charModal");
+      renderSidebar();
+      renderActiveChat();
+    }
+
+    // ---------- SHARE / IMPORT CHARACTERS ----------
+    function exportActiveChar() {
+      const char = getActiveChar();
+      if (!char) return;
+      const blob = new Blob([JSON.stringify(char, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${char.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+      a.click();
+    }
+
+    function triggerImportChar() {
+      document.getElementById("importCharFile").click();
+    }
+
+    function handleImportCharFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const imported = {
+            id: "char_" + Date.now(),
+            name: data.name || "Imported Bot",
+            avatar: data.avatar || "🎭",
+            tagline: data.tagline || data.description || "",
+            systemPrompt: data.systemPrompt || data.personality || data.description || "",
+            firstMessage: data.firstMessage || data.first_mes || `*${data.name || "Bot"} greets you.*`
+          };
+          state.characters.push(imported);
+          state.activeCharId = imported.id;
+          saveState();
+          renderSidebar();
+          renderActiveChat();
+          toggleSidebar(false);
+        } catch (err) {
+          alert("Invalid character JSON file.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    }
+
+    // ---------- PERSONA & SETTINGS ----------
+    function openPersonaModal() {
+      document.getElementById("personaNameInput").value = state.persona.name || "";
+      document.getElementById("personaBioInput").value = state.persona.bio || "";
+      openModal("personaModal");
+    }
+
+    function savePersona() {
+      state.persona.name = document.getElementById("personaNameInput").value.trim() || "Alex";
+      state.persona.bio = document.getElementById("personaBioInput").value.trim();
+      saveState();
+      updatePersonaLabel();
+      closeModal("personaModal");
+      renderActiveChat();
+    }
+
+    function updatePersonaLabel() {
+      document.getElementById("personaSidebarName").textContent = state.persona.name || "My Persona";
+    }
+
+    function openSettingsModal() {
+      document.getElementById("apiUrlInput").value = state.settings.baseUrl;
+      document.getElementById("apiKeyInput").value = state.settings.apiKey;
+      document.getElementById("tempInput").value = state.settings.temperature;
+      document.getElementById("tempVal").textContent = state.settings.temperature;
+      document.getElementById("tokensInput").value = state.settings.maxTokens;
+      document.getElementById("tokensVal").textContent = state.settings.maxTokens;
+      document.getElementById("modelSelect").value = state.settings.model || "auto";
+      openModal("settingsModal");
+    }
+
+    function saveSettings() {
+      state.settings.baseUrl = document.getElementById("apiUrlInput").value.trim() || APP_CONFIG.defaultApiUrl;
+      state.settings.apiKey = document.getElementById("apiKeyInput").value.trim() || "0000000000";
+      state.settings.model = document.getElementById("modelSelect").value;
+      state.settings.temperature = parseFloat(document.getElementById("tempInput").value);
+      state.settings.maxTokens = parseInt(document.getElementById("tokensInput").value, 10);
+      saveState();
+      updateFooterModelLabel();
+      closeModal("settingsModal");
+      fetchLiveModels(false);
+    }
+
+    function resetSettingsDefault() {
+      document.getElementById("apiUrlInput").value = APP_CONFIG.defaultApiUrl;
+      document.getElementById("apiKeyInput").value = APP_CONFIG.defaultApiKey;
+      document.getElementById("modelSelect").value = "auto";
+      document.getElementById("tempInput").value = 0.85;
+      document.getElementById("tempVal").textContent = "0.85";
+      document.getElementById("tokensInput").value = 400;
+      document.getElementById("tokensVal").textContent = "400";
+    }
+
+    function updateFooterModelLabel() {
+      const m = state.settings.model || "auto";
+      document.getElementById("footerModelLabel").textContent = m === "auto" ? "Auto (AI Horde)" : m.split("/").pop();
+    }
+
+    function exportAllBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `sonmal-rp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importAllBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.characters || !parsed.chats) throw new Error();
+          state = parsed;
+          saveState();
+          init();
+          closeModal("settingsModal");
+          alert("Backup restored!");
+        } catch {
+          alert("Invalid backup file.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    }
+
+    init();
+  </script>
+</body>
+</html>
