@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SonMal RP — Private Friends Club</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -18,7 +19,7 @@
 <body class="h-[100dvh] w-screen overflow-hidden flex bg-zinc-950 text-zinc-100 font-sans antialiased">
 
   <!-- =====================================================================
-       EASY CUSTOMIZATION ZONE (Safe to edit directly in GitHub's browser!)
+       EASY CUSTOMIZATION ZONE (Edit directly in GitHub's browser!)
        ===================================================================== -->
   <script>
     const APP_CONFIG = {
@@ -27,13 +28,12 @@
       defaultApiUrl: "https://oai.aihorde.net/v1",
       defaultApiKey: "0000000000", // Public AI Horde anonymous key (free)
 
-      // OPTIONAL CLOUD SAVE (Leave blank "" to save locally in browser/IndexedDB)
-      // Fill these in from a free Supabase.com project to sync chats across phone & PC!
+      // PASTE YOUR SUPABASE URL & PUBLISHABLE KEY INSIDE THE QUOTES BELOW:
       supabaseUrl: "https://xeuwdavrgktizpbvvozm.supabase.co",
       supabaseKey: "sb_publishable_kVC7z3IqnVc7ZNHKgNHpFw_4H4ds4pk"
     };
 
-    // Add or edit shared starter characters here so all 10 friends see them!
+    // Shared starter characters (every friend sees these when they create an account)
     const SHARED_CHARACTERS = [
       {
         id: "char_narrator",
@@ -61,6 +61,51 @@
       }
     ];
   </script>
+
+  <!-- ==================== LOGIN / SIGN UP OVERLAY ==================== -->
+  <div id="authScreen" class="fixed inset-0 z-50 bg-zinc-950 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-6 pb-4 text-center border-b border-zinc-800/80">
+        <h1 id="authBrandTitle" class="text-2xl font-bold bg-gradient-to-r from-rose-400 to-purple-400 bg-clip-text text-transparent">SonMal RP</h1>
+        <p id="authBrandSubtitle" class="text-xs text-zinc-400 mt-1">Sign in to sync your roleplay chats across phone & PC</p>
+      </div>
+
+      <!-- Setup Warning if Supabase keys are not filled yet -->
+      <div id="noSupabaseNotice" class="hidden m-4 mb-0 p-3 rounded-xl bg-amber-950/60 border border-amber-700/60 text-xs text-amber-200 leading-relaxed">
+        <strong>Admin Setup Needed:</strong> Paste your free <code>supabaseUrl</code> and <code>supabaseKey</code> into <code>APP_CONFIG</code> in <code>index.html</code> to enable accounts & cross-device saving.
+      </div>
+
+      <div id="authTabs" class="grid grid-cols-2 border-b border-zinc-800 text-sm font-medium">
+        <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-3 text-purple-400 border-b-2 border-purple-500 bg-zinc-900">Sign In</button>
+        <button id="tabSignupBtn" onclick="switchAuthTab('signup')" class="py-3 text-zinc-400 hover:text-zinc-200">Create Account</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Username or Email</label>
+          <input id="authUserInput" type="text" required autocomplete="username" placeholder="e.g. rahul (or email)" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Password <span class="text-zinc-500">(min 6 characters)</span></label>
+          <input id="authPassInput" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+
+        <div id="authErrorBox" class="hidden p-2.5 rounded-lg bg-rose-950/70 border border-rose-700/60 text-xs text-rose-200"></div>
+        <div id="authSuccessBox" class="hidden p-2.5 rounded-lg bg-emerald-950/70 border border-emerald-700/60 text-xs text-emerald-200"></div>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-medium rounded-xl text-sm transition">
+          Sign In
+        </button>
+
+        <div class="pt-2 border-t border-zinc-800/80 text-center">
+          <button type="button" onclick="enterOfflineGuestMode()" class="text-xs text-zinc-500 hover:text-zinc-300 underline decoration-dotted">
+            Continue locally on this device only (no cloud sync)
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div id="mobileBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/70 z-30 hidden md:hidden backdrop-blur-sm"></div>
@@ -92,10 +137,17 @@
 
     <!-- Bottom Controls -->
     <div class="p-3 border-t border-zinc-800 space-y-2 bg-zinc-900/90">
-      <button id="cloudSyncBtn" onclick="openCloudModal()" class="hidden w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/60 border border-indigo-700/50 text-sm transition">
-        <span class="flex items-center gap-2"><span>☁️</span> <span id="cloudSyncLabel">Cloud Sync</span></span>
-        <span class="text-xs text-indigo-300">Setup</span>
-      </button>
+      <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-950/70 border border-zinc-800 text-xs">
+        <div class="min-w-0 flex items-center gap-2">
+          <span id="accountBadgeDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="accountUsernameLabel" class="font-medium text-zinc-200 truncate">Guest</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="manualSyncBtn" onclick="manualCloudSync()" title="Sync Now" class="hidden text-purple-400 hover:text-purple-300">↻</button>
+          <button onclick="logoutAccount()" class="text-rose-400 hover:text-rose-300 font-medium">Log out</button>
+        </div>
+      </div>
+
       <button onclick="openPersonaModal()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-sm transition">
         <span class="flex items-center gap-2"><span>👤</span> <span id="personaSidebarName">My Persona</span></span>
         <span class="text-xs text-zinc-400">Edit</span>
@@ -124,7 +176,7 @@
         <button onclick="openChatsModal()" title="View Saved Chats" class="flex items-center gap-1 px-2.5 py-1.5 text-zinc-200 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 rounded-lg text-xs font-medium transition">
           <span>💬</span>
           <span class="hidden sm:inline">Saved</span>
-          <span id="chatCountBadge" class="bg-purple-600/80 text-white text-[10px] px-1.5 py-0.2 rounded-full">1</span>
+          <span id="chatCountBadge" class="bg-purple-600/80 text-white text-[10px] px-1.5 rounded-full">1</span>
         </button>
         <button onclick="startNewChatSession()" title="Start New Chat (keeps old one saved)" class="px-2.5 py-1.5 text-zinc-200 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 rounded-lg text-xs font-medium transition">
           ＋ New
@@ -134,12 +186,6 @@
         <button onclick="resetCurrentChat()" title="Clear This Chat" class="p-2 text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 rounded-lg text-sm transition">🔄</button>
       </div>
     </header>
-
-    <!-- Storage Warning Banner (only shown if browser blocks saving) -->
-    <div id="storageWarningBanner" class="hidden px-4 py-2 bg-amber-950/70 border-b border-amber-700/60 text-xs text-amber-200 flex items-center justify-between gap-2">
-      <span>⚠️ Your browser is blocking storage (Incognito or in-app browser). Use <strong>Settings → Backup All Chats</strong> before closing!</span>
-      <button onclick="this.parentElement.classList.add('hidden')" class="text-amber-300 hover:text-white">✕</button>
-    </div>
 
     <!-- Chat Messages -->
     <div id="chatMessages" class="flex-1 overflow-y-auto px-3 md:px-8 py-5 space-y-5 scroll-smooth"></div>
@@ -183,7 +229,7 @@
         </div>
         <div class="flex items-center justify-between text-[11px] text-zinc-500 px-1">
           <span>Model: <button onclick="openSettingsModal()" id="footerModelLabel" class="text-zinc-400 hover:text-purple-400 underline decoration-dotted">Auto</button></span>
-          <span id="saveStatusLabel" class="text-emerald-400/90">Saved ✓</span>
+          <span id="saveStatusLabel" class="text-emerald-400/90">Ready</span>
         </div>
       </div>
     </footer>
@@ -199,39 +245,12 @@
         <button onclick="closeModal('chatsModal')" class="text-zinc-400 hover:text-white">✕</button>
       </div>
       <div class="p-3 border-b border-zinc-800 bg-zinc-900/60 flex justify-between items-center">
-        <span class="text-xs text-zinc-400">Chats auto-save as you roleplay.</span>
+        <span class="text-xs text-zinc-400">All chats auto-save to your account.</span>
         <button onclick="startNewChatSession(); closeModal('chatsModal');" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium rounded-lg">
           ＋ New Chat
         </button>
       </div>
       <div id="chatsListContainer" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
-    </div>
-  </div>
-
-  <!-- Cloud Sync Modal (only used if Supabase keys are added) -->
-  <div id="cloudModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-      <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
-        <h3 class="font-semibold text-base">☁️ Cloud Sync Profile</h3>
-        <button onclick="closeModal('cloudModal')" class="text-zinc-400 hover:text-white">✕</button>
-      </div>
-      <div class="p-4 space-y-3 text-sm">
-        <p class="text-xs text-zinc-400 leading-relaxed">
-          Enter a personal secret Sync Code (like <code class="text-purple-300">rahul-9942</code>). Use the same code on your phone and PC to load and save your chats in the cloud.
-        </p>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Your Secret Sync Code</label>
-          <input id="cloudSyncIdInput" type="text" placeholder="e.g. alex-club-8821" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 font-mono text-xs focus:outline-none focus:border-purple-500" />
-        </div>
-        <p id="cloudSyncStatusMsg" class="text-xs text-zinc-400"></p>
-      </div>
-      <div class="p-4 border-t border-zinc-800 flex justify-between gap-2">
-        <button onclick="pullFromCloud(true)" class="px-3 py-2 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-lg">⬇ Load from Cloud</button>
-        <div class="flex gap-2">
-          <button onclick="closeModal('cloudModal')" class="px-3 py-2 text-xs bg-zinc-800 hover:bg-zinc-700 rounded-lg">Cancel</button>
-          <button onclick="saveCloudSyncId()" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg">Save & Sync</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -362,35 +381,43 @@
 
   <!-- ==================== APP LOGIC ==================== -->
   <script>
-    const STORAGE_KEY = "sonmal_rp_state_v1";
-    const CLOUD_ID_KEY = "sonmal_rp_cloud_sync_id";
-    const IDB_NAME = "sonmal_rp_db";
-    const IDB_STORE = "app_state";
+    const LEGACY_LOCAL_KEY = "sonmal_rp_state_v1";
+    const IDB_NAME = "sonmal_rp_db_v2";
+    const IDB_STORE = "user_states";
 
-    let state = {
-      characters: [],
-      chatSessions: {},       // { [charId]: [ { id, title, updatedAt, messages: [] } ] }
-      activeSessionByChar: {}, // { [charId]: sessionId }
-      activeCharId: null,
-      persona: { name: "Alex", bio: "" },
-      settings: {
-        baseUrl: APP_CONFIG.defaultApiUrl,
-        apiKey: APP_CONFIG.defaultApiKey,
-        model: "auto",
-        temperature: 0.85,
-        maxTokens: 400
-      }
-    };
-
+    let sb = null;
+    let currentUser = null;
+    let authMode = "login";
+    let lastCloudSyncAt = 0;
+    let cloudSyncTimer = null;
     let liveModels = [];
     let activeAbortController = null;
     let waitTimerInterval = null;
-    let cloudSyncTimer = null;
 
-    // ---------- INDEXEDDB STORAGE (No 5MB limit!) ----------
+    function getDefaultState(displayName = "Alex") {
+      return {
+        characters: SHARED_CHARACTERS.map(c => ({ ...c })),
+        chatSessions: {},
+        activeSessionByChar: {},
+        activeCharId: SHARED_CHARACTERS[0]?.id || null,
+        persona: { name: displayName, bio: "" },
+        settings: {
+          baseUrl: APP_CONFIG.defaultApiUrl,
+          apiKey: APP_CONFIG.defaultApiKey,
+          model: "auto",
+          temperature: 0.85,
+          maxTokens: 400
+        },
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = getDefaultState();
+
+    // ---------- INDEXEDDB HELPERS (Per-user local cache) ----------
     function openDB() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+        if (!window.indexedDB) return reject(new Error("No IDB"));
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
           if (!req.result.objectStoreNames.contains(IDB_STORE)) {
@@ -405,37 +432,34 @@
     async function idbGet(key) {
       try {
         const db = await openDB();
-        return await new Promise((resolve, reject) => {
+        return await new Promise((resolve) => {
           const tx = db.transaction(IDB_STORE, "readonly");
           const req = tx.objectStore(IDB_STORE).get(key);
           req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error);
+          req.onerror = () => resolve(null);
         });
-      } catch {
-        return null;
-      }
+      } catch { return null; }
     }
 
     async function idbSet(key, val) {
       try {
         const db = await openDB();
-        return await new Promise((resolve, reject) => {
+        return await new Promise((resolve) => {
           const tx = db.transaction(IDB_STORE, "readwrite");
           tx.objectStore(IDB_STORE).put(val, key);
           tx.oncomplete = () => resolve(true);
-          tx.onerror = () => reject(tx.error);
+          tx.onerror = () => resolve(false);
         });
-      } catch {
-        return false;
-      }
+      } catch { return false; }
     }
 
-    function isCloudConfigured() {
-      return Boolean(APP_CONFIG.supabaseUrl?.trim() && APP_CONFIG.supabaseAnonKey?.trim());
+    function getStorageSlotKey() {
+      return currentUser ? `user_${currentUser.id}` : "guest_local";
     }
 
-    function getCloudSyncId() {
-      try { return localStorage.getItem(CLOUD_ID_KEY) || ""; } catch { return ""; }
+    function getUserDisplayName() {
+      if (!currentUser) return "Guest (Local)";
+      return currentUser.user_metadata?.username || currentUser.email?.split("@")[0] || "Friend";
     }
 
     function setSaveStatus(text, isError = false) {
@@ -445,19 +469,137 @@
       el.className = isError ? "text-rose-400" : "text-emerald-400/90";
     }
 
-    // ---------- STATE MIGRATION & SAVE ----------
+    // ---------- AUTHENTICATION ----------
+    function initSupabase() {
+      const url = APP_CONFIG.supabaseUrl?.trim();
+      const key = APP_CONFIG.supabaseKey?.trim();
+      if (url && key && window.supabase?.createClient) {
+        sb = window.supabase.createClient(url, key);
+        return true;
+      }
+      return false;
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const loginBtn = document.getElementById("tabLoginBtn");
+      const signupBtn = document.getElementById("tabSignupBtn");
+      const submitBtn = document.getElementById("authSubmitBtn");
+
+      document.getElementById("authErrorBox").classList.add("hidden");
+      document.getElementById("authSuccessBox").classList.add("hidden");
+
+      if (mode === "login") {
+        loginBtn.className = "py-3 text-purple-400 border-b-2 border-purple-500 bg-zinc-900";
+        signupBtn.className = "py-3 text-zinc-400 hover:text-zinc-200";
+        submitBtn.textContent = "Sign In";
+        document.getElementById("authPassInput").setAttribute("autocomplete", "current-password");
+      } else {
+        signupBtn.className = "py-3 text-purple-400 border-b-2 border-purple-500 bg-zinc-900";
+        loginBtn.className = "py-3 text-zinc-400 hover:text-zinc-200";
+        submitBtn.textContent = "Create Account";
+        document.getElementById("authPassInput").setAttribute("autocomplete", "new-password");
+      }
+    }
+
+    function normalizeAuthEmail(rawInput) {
+      const trimmed = rawInput.trim();
+      if (trimmed.includes("@")) return { email: trimmed.toLowerCase(), username: trimmed.split("@")[0] };
+      const cleanUser = trimmed.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      if (cleanUser.length < 2) return null;
+      return { email: `${cleanUser}@sonmal.club`, username: trimmed };
+    }
+
+    function showAuthMsg(msg, isSuccess = false) {
+      const errBox = document.getElementById("authErrorBox");
+      const okBox = document.getElementById("authSuccessBox");
+      errBox.classList.add("hidden");
+      okBox.classList.add("hidden");
+      const box = isSuccess ? okBox : errBox;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!sb) {
+        showAuthMsg("Supabase is not configured yet in APP_CONFIG.");
+        return;
+      }
+
+      const rawUser = document.getElementById("authUserInput").value;
+      const password = document.getElementById("authPassInput").value;
+      const parsed = normalizeAuthEmail(rawUser);
+      if (!parsed) {
+        showAuthMsg("Username must be at least 2 letters/numbers (or enter a valid email).");
+        return;
+      }
+
+      const btn = document.getElementById("authSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = authMode === "login" ? "Signing in..." : "Creating account...";
+
+      try {
+        if (authMode === "login") {
+          const { data, error } = await sb.auth.signInWithPassword({
+            email: parsed.email,
+            password
+          });
+          if (error) throw error;
+          await startAppForUser(data.user);
+        } else {
+          const { data, error } = await sb.auth.signUp({
+            email: parsed.email,
+            password,
+            options: { data: { username: parsed.username } }
+          });
+          if (error) throw error;
+
+          if (data.user && !data.session) {
+            showAuthMsg("Account created! Check your email to confirm (or turn OFF 'Confirm email' in Supabase).", true);
+          } else if (data.user) {
+            await startAppForUser(data.user);
+          }
+        }
+      } catch (err) {
+        showAuthMsg(err.message || "Authentication failed.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = authMode === "login" ? "Sign In" : "Create Account";
+      }
+    }
+
+    async function enterOfflineGuestMode() {
+      currentUser = null;
+      await startAppForUser(null);
+    }
+
+    async function logoutAccount() {
+      if (activeAbortController) abortGeneration();
+      if (sb && currentUser) {
+        await pushToCloudNow();
+        await sb.auth.signOut();
+      }
+      currentUser = null;
+      state = getDefaultState();
+      document.getElementById("authPassInput").value = "";
+      document.getElementById("authErrorBox").classList.add("hidden");
+      document.getElementById("authSuccessBox").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+    }
+
+    // ---------- STATE LOAD, MIGRATION & CLOUD SYNC ----------
     function migrateLoadedState(parsed) {
       if (!parsed || typeof parsed !== "object") return;
       state = {
-        ...state,
+        ...getDefaultState(getUserDisplayName()),
         ...parsed,
-        settings: { ...state.settings, ...(parsed.settings || {}) },
-        persona: { ...state.persona, ...(parsed.persona || {}) },
+        settings: { ...getDefaultState().settings, ...(parsed.settings || {}) },
+        persona: { ...getDefaultState(getUserDisplayName()).persona, ...(parsed.persona || {}) },
         chatSessions: { ...(parsed.chatSessions || {}) },
         activeSessionByChar: { ...(parsed.activeSessionByChar || {}) }
       };
 
-      // Migrate old v1 state.chats[charId] -> state.chatSessions[charId]
       if (parsed.chats && typeof parsed.chats === "object") {
         Object.entries(parsed.chats).forEach(([charId, msgs]) => {
           if (Array.isArray(msgs) && msgs.length > 0 && (!state.chatSessions[charId] || state.chatSessions[charId].length === 0)) {
@@ -473,59 +615,7 @@
         });
         delete state.chats;
       }
-    }
 
-    async function saveState() {
-      setSaveStatus("Saving...");
-      let lsOk = false;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        lsOk = true;
-      } catch (e) {
-        // QuotaExceededError or private mode; IndexedDB will handle large chats
-        console.warn("localStorage save skipped:", e.message);
-      }
-
-      const idbOk = await idbSet("main", state);
-
-      if (!lsOk && !idbOk) {
-        setSaveStatus("Storage blocked ⚠️", true);
-        document.getElementById("storageWarningBanner").classList.remove("hidden");
-      } else {
-        const syncId = getCloudSyncId();
-        setSaveStatus(isCloudConfigured() && syncId ? "Saved locally • Syncing ☁️" : "Saved ✓");
-      }
-
-      if (isCloudConfigured() && getCloudSyncId()) {
-        clearTimeout(cloudSyncTimer);
-        cloudSyncTimer = setTimeout(() => pushToCloud(), 800);
-      }
-    }
-
-    // ---------- INIT ----------
-    async function init() {
-      document.getElementById("brandTitle").textContent = APP_CONFIG.siteTitle;
-      document.getElementById("brandSubtitle").textContent = APP_CONFIG.siteSubtitle;
-
-      if (isCloudConfigured()) {
-        document.getElementById("cloudSyncBtn").classList.remove("hidden");
-        updateCloudLabel();
-      }
-
-      // Load from IndexedDB first, fallback to localStorage
-      let loaded = await idbGet("main");
-      if (!loaded) {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) loaded = JSON.parse(raw);
-        } catch (e) {
-          console.error("Failed to parse saved state", e);
-        }
-      }
-
-      if (loaded) migrateLoadedState(loaded);
-
-      // Merge any newly added SHARED_CHARACTERS
       const existingIds = new Set(state.characters.map(c => c.id));
       SHARED_CHARACTERS.forEach(sc => {
         if (!existingIds.has(sc.id)) state.characters.push({ ...sc });
@@ -534,105 +624,189 @@
       if (!state.activeCharId || !state.characters.find(c => c.id === state.activeCharId)) {
         state.activeCharId = state.characters[0]?.id || null;
       }
+    }
 
-      if (isCloudConfigured() && getCloudSyncId()) {
-        await pullFromCloud(false);
+    async function loadStateForSession() {
+      const slot = getStorageSlotKey();
+      state = getDefaultState(getUserDisplayName());
+
+      let localCached = await idbGet(slot);
+      if (!localCached && !currentUser) {
+        try {
+          const legacy = localStorage.getItem(LEGACY_LOCAL_KEY);
+          if (legacy) localCached = JSON.parse(legacy);
+        } catch {}
       }
 
-      await saveState();
-      renderSidebar();
-      renderActiveChat();
-      updatePersonaLabel();
-      updateFooterModelLabel();
-      fetchLiveModels(false);
-    }
+      if (sb && currentUser) {
+        setSaveStatus("Loading from cloud...");
+        const { data, error } = await sb
+          .from("user_rp_data")
+          .select("state, updated_at")
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
 
-    // ---------- OPTIONAL CLOUD SYNC (SUPABASE) ----------
-    function updateCloudLabel() {
-      const id = getCloudSyncId();
-      document.getElementById("cloudSyncLabel").textContent = id ? `Cloud: ${id}` : "Cloud Sync";
-    }
+        if (!error && data?.state && Object.keys(data.state).length > 0) {
+          const cloudTime = new Date(data.updated_at).getTime() || 0;
+          const localTime = localCached?.updatedAt || 0;
 
-    function openCloudModal() {
-      document.getElementById("cloudSyncIdInput").value = getCloudSyncId();
-      document.getElementById("cloudSyncStatusMsg").textContent = "";
-      openModal("cloudModal");
-    }
-
-    async function saveCloudSyncId() {
-      const val = document.getElementById("cloudSyncIdInput").value.trim();
-      if (!val) {
-        localStorage.removeItem(CLOUD_ID_KEY);
-        updateCloudLabel();
-        closeModal("cloudModal");
-        return;
+          if (cloudTime >= localTime || !localCached) {
+            migrateLoadedState(data.state);
+            lastCloudSyncAt = cloudTime;
+          } else {
+            migrateLoadedState(localCached);
+          }
+        } else if (localCached) {
+          migrateLoadedState(localCached);
+        } else {
+          try {
+            const legacyRaw = localStorage.getItem(LEGACY_LOCAL_KEY);
+            if (legacyRaw) {
+              const legacyParsed = JSON.parse(legacyRaw);
+              const hasOldChats = legacyParsed?.chats && Object.keys(legacyParsed.chats).length > 0;
+              if (hasOldChats && confirm("We found old chats saved on this device. Import them into your new account?")) {
+                migrateLoadedState(legacyParsed);
+              }
+            }
+          } catch {}
+        }
+        await idbSet(slot, state);
+        await pushToCloudNow();
+      } else {
+        if (localCached) migrateLoadedState(localCached);
+        await idbSet(slot, state);
+        setSaveStatus("Saved locally ✓");
       }
-      localStorage.setItem(CLOUD_ID_KEY, val);
-      updateCloudLabel();
-      document.getElementById("cloudSyncStatusMsg").textContent = "Syncing with cloud...";
-      const ok = await pushToCloud();
-      document.getElementById("cloudSyncStatusMsg").textContent = ok ? "Synced ✓" : "Sync failed. Check Supabase setup.";
-      if (ok) setTimeout(() => closeModal("cloudModal"), 600);
     }
 
-    async function pushToCloud() {
-      const syncId = getCloudSyncId();
-      if (!isCloudConfigured() || !syncId) return false;
-      const base = APP_CONFIG.supabaseUrl.replace(/\/+$/, "");
-      const key = APP_CONFIG.supabaseAnonKey;
+    async function saveState(immediateCloud = false) {
+      state.updatedAt = Date.now();
+      const slot = getStorageSlotKey();
+      setSaveStatus("Saving...");
+
+      const idbOk = await idbSet(slot, state);
+      if (!currentUser) {
+        try { localStorage.setItem(LEGACY_LOCAL_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      if (sb && currentUser) {
+        if (immediateCloud) {
+          clearTimeout(cloudSyncTimer);
+          await pushToCloudNow();
+        } else {
+          setSaveStatus("Saved locally • Syncing ☁️");
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = setTimeout(() => pushToCloudNow(), 600);
+        }
+      } else {
+        setSaveStatus(idbOk ? "Saved locally ✓" : "Storage blocked ⚠️", !idbOk);
+      }
+    }
+
+    async function pushToCloudNow() {
+      if (!sb || !currentUser) return false;
       try {
-        const res = await fetch(`${base}/rest/v1/user_saves?on_conflict=sync_id`, {
-          method: "POST",
-          headers: {
-            "apikey": key,
-            "Authorization": `Bearer ${key}`,
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-          },
-          body: JSON.stringify({ sync_id: syncId, data: state, updated_at: new Date().toISOString() })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const nowIso = new Date().toISOString();
+        const { error } = await sb
+          .from("user_rp_data")
+          .upsert({
+            user_id: currentUser.id,
+            username: getUserDisplayName(),
+            state: state,
+            updated_at: nowIso
+          }, { onConflict: "user_id" });
+
+        if (error) throw error;
+        lastCloudSyncAt = Date.now();
         setSaveStatus("Saved to Cloud ☁️✓");
         return true;
-      } catch (e) {
-        console.warn("Cloud push failed:", e.message);
+      } catch (err) {
+        console.warn("Cloud sync error:", err.message);
         setSaveStatus("Saved locally (Cloud offline)", true);
         return false;
       }
     }
 
-    async function pullFromCloud(manualTrigger) {
-      const syncId = manualTrigger
-        ? document.getElementById("cloudSyncIdInput").value.trim()
-        : getCloudSyncId();
-      if (!isCloudConfigured() || !syncId) return;
+    async function manualCloudSync() {
+      if (!sb || !currentUser) return;
+      setSaveStatus("Syncing...");
+      await checkAndPullNewerCloud();
+      await pushToCloudNow();
+    }
 
-      const base = APP_CONFIG.supabaseUrl.replace(/\/+$/, "");
-      const key = APP_CONFIG.supabaseAnonKey;
+    async function checkAndPullNewerCloud() {
+      if (!sb || !currentUser || activeAbortController) return;
       try {
-        const res = await fetch(`${base}/rest/v1/user_saves?sync_id=eq.${encodeURIComponent(syncId)}&select=data`, {
-          headers: { "apikey": key, "Authorization": `Bearer ${key}` }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rows = await res.json();
-        if (rows.length > 0 && rows[0].data) {
-          localStorage.setItem(CLOUD_ID_KEY, syncId);
-          migrateLoadedState(rows[0].data);
-          await saveState();
-          renderSidebar();
-          renderActiveChat();
-          updatePersonaLabel();
-          updateCloudLabel();
-          if (manualTrigger) {
-            closeModal("cloudModal");
-            alert("Chats loaded from Cloud!");
+        const { data, error } = await sb
+          .from("user_rp_data")
+          .select("state, updated_at")
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
+
+        if (!error && data?.state) {
+          const cloudTime = new Date(data.updated_at).getTime() || 0;
+          if (cloudTime > (state.updatedAt || 0) + 2000) {
+            migrateLoadedState(data.state);
+            await idbSet(getStorageSlotKey(), state);
+            renderSidebar();
+            renderActiveChat();
+            updatePersonaLabel();
+            updateFooterModelLabel();
+            setSaveStatus("Synced newer chats ☁️✓");
           }
-        } else if (manualTrigger) {
-          alert("No saved chats found under that Sync Code yet.");
         }
-      } catch (e) {
-        if (manualTrigger) alert("Cloud load failed: " + e.message);
+      } catch {}
+    }
+
+    // ---------- APP BOOT ----------
+    async function init() {
+      document.getElementById("authBrandTitle").textContent = APP_CONFIG.siteTitle;
+      document.getElementById("brandTitle").textContent = APP_CONFIG.siteTitle;
+      document.getElementById("brandSubtitle").textContent = APP_CONFIG.siteSubtitle;
+
+      const hasSupabase = initSupabase();
+      if (!hasSupabase) {
+        document.getElementById("noSupabaseNotice").classList.remove("hidden");
+        document.getElementById("authSubmitBtn").disabled = true;
+        return;
       }
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        await startAppForUser(session.user);
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && sb && currentUser) {
+          checkAndPullNewerCloud();
+        }
+      });
+    }
+
+    async function startAppForUser(user) {
+      currentUser = user;
+      document.getElementById("authScreen").classList.add("hidden");
+
+      const badgeDot = document.getElementById("accountBadgeDot");
+      const nameLabel = document.getElementById("accountUsernameLabel");
+      const syncBtn = document.getElementById("manualSyncBtn");
+
+      if (user) {
+        badgeDot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        nameLabel.textContent = getUserDisplayName();
+        syncBtn.classList.remove("hidden");
+      } else {
+        badgeDot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
+        nameLabel.textContent = "Guest (Local Only)";
+        syncBtn.classList.add("hidden");
+      }
+
+      await loadStateForSession();
+      renderSidebar();
+      renderActiveChat();
+      updatePersonaLabel();
+      updateFooterModelLabel();
+      fetchLiveModels(false);
     }
 
     // ---------- HELPERS ----------
@@ -683,15 +857,15 @@
     }
 
     function toggleSidebar(force) {
-      const sb = document.getElementById("sidebar");
-      const bd = document.getElementById("mobileBackdrop");
-      const shouldOpen = typeof force === "boolean" ? force : sb.classList.contains("-translate-x-full");
+      const sbEl = document.getElementById("sidebar");
+      const bdEl = document.getElementById("mobileBackdrop");
+      const shouldOpen = typeof force === "boolean" ? force : sbEl.classList.contains("-translate-x-full");
       if (shouldOpen) {
-        sb.classList.remove("-translate-x-full");
-        bd.classList.remove("hidden");
+        sbEl.classList.remove("-translate-x-full");
+        bdEl.classList.remove("hidden");
       } else {
-        sb.classList.add("-translate-x-full");
-        bd.classList.add("hidden");
+        sbEl.classList.add("-translate-x-full");
+        bdEl.classList.add("hidden");
       }
     }
 
@@ -748,7 +922,6 @@
       if (!char) return;
       const sessions = getCharSessions(char.id);
       const current = ensureActiveSession(char);
-      // If current chat is still untouched (only the greeting), don't duplicate empty chats
       if (current && current.messages.length <= 1) {
         renderActiveChat();
         return;
@@ -836,7 +1009,7 @@
       if (state.activeSessionByChar[char.id] === sessionId) {
         state.activeSessionByChar[char.id] = state.chatSessions[char.id][0].id;
       }
-      saveState();
+      saveState(true);
       renderChatsModalList();
       renderSidebar();
       renderActiveChat();
@@ -969,7 +1142,7 @@
       if (newVal) {
         session.messages[index].content = newVal;
         session.updatedAt = Date.now();
-        saveState();
+        saveState(true);
       }
       renderActiveChat();
     }
@@ -979,7 +1152,7 @@
       const session = ensureActiveSession(char);
       session.messages.splice(index, 1);
       session.updatedAt = Date.now();
-      saveState();
+      saveState(true);
       renderActiveChat();
     }
 
@@ -992,7 +1165,7 @@
       session.messages = [{ role: "assistant", content: greeting }];
       session.title = "New Chat";
       session.updatedAt = Date.now();
-      saveState();
+      saveState(true);
       renderActiveChat();
     }
 
@@ -1067,7 +1240,7 @@
 
       input.value = "";
       input.style.height = "auto";
-      await saveState();
+      await saveState(true);
       renderActiveChat();
 
       await generateReply(char);
@@ -1087,7 +1260,7 @@
       if (session.messages.length > 1 && session.messages[session.messages.length - 1].role === "assistant") {
         session.messages.pop();
         session.updatedAt = Date.now();
-        await saveState();
+        await saveState(true);
         renderActiveChat();
         await generateReply(char);
       }
@@ -1184,7 +1357,7 @@
 
         session.messages.push({ role: "assistant", content: replyText });
         session.updatedAt = Date.now();
-        await saveState();
+        await saveState(true);
         renderActiveChat();
       } catch (err) {
         if (err.name !== "AbortError") {
@@ -1258,7 +1431,7 @@
         state.activeCharId = newChar.id;
       }
 
-      saveState();
+      saveState(true);
       closeModal("charModal");
       renderSidebar();
       renderActiveChat();
@@ -1272,7 +1445,7 @@
       delete state.chatSessions[id];
       delete state.activeSessionByChar[id];
       if (state.activeCharId === id) state.activeCharId = state.characters[0].id;
-      saveState();
+      saveState(true);
       closeModal("charModal");
       renderSidebar();
       renderActiveChat();
@@ -1310,11 +1483,11 @@
           };
           state.characters.push(imported);
           state.activeCharId = imported.id;
-          saveState();
+          saveState(true);
           renderSidebar();
           renderActiveChat();
           toggleSidebar(false);
-        } catch (err) {
+        } catch {
           alert("Invalid character JSON file.");
         }
       };
@@ -1332,7 +1505,7 @@
     function savePersona() {
       state.persona.name = document.getElementById("personaNameInput").value.trim() || "Alex";
       state.persona.bio = document.getElementById("personaBioInput").value.trim();
-      saveState();
+      saveState(true);
       updatePersonaLabel();
       closeModal("personaModal");
       renderActiveChat();
@@ -1359,7 +1532,7 @@
       state.settings.model = document.getElementById("modelSelect").value;
       state.settings.temperature = parseFloat(document.getElementById("tempInput").value);
       state.settings.maxTokens = parseInt(document.getElementById("tokensInput").value, 10);
-      saveState();
+      saveState(true);
       updateFooterModelLabel();
       closeModal("settingsModal");
       fetchLiveModels(false);
@@ -1397,13 +1570,13 @@
           const parsed = JSON.parse(reader.result);
           if (!parsed.characters || (!parsed.chats && !parsed.chatSessions)) throw new Error();
           migrateLoadedState(parsed);
-          await saveState();
+          await saveState(true);
           renderSidebar();
           renderActiveChat();
           updatePersonaLabel();
           updateFooterModelLabel();
           closeModal("settingsModal");
-          alert("Backup restored!");
+          alert("Backup restored and synced to your account!");
         } catch {
           alert("Invalid backup file.");
         }
