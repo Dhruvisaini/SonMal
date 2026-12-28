@@ -26,14 +26,13 @@
       siteTitle: "SonMal RP",
       siteSubtitle: "Private Friends Lounge",
       defaultApiUrl: "https://oai.aihorde.net/v1",
-      defaultApiKey: "0000000000", // Public AI Horde anonymous key (free)
+      defaultApiKey: "0000000000",
 
       // PASTE YOUR SUPABASE URL & PUBLISHABLE KEY INSIDE THE QUOTES BELOW:
       supabaseUrl: "https://xeuwdavrgktizpbvvozm.supabase.co",
       supabaseKey: "sb_publishable_kVC7z3IqnVc7ZNHKgNHpFw_4H4ds4pk"
     };
 
-    // Shared starter characters (every friend sees these when they create an account)
     const SHARED_CHARACTERS = [
       {
         id: "char_narrator",
@@ -70,7 +69,6 @@
         <p id="authBrandSubtitle" class="text-xs text-zinc-400 mt-1">Sign in to sync your roleplay chats across phone & PC</p>
       </div>
 
-      <!-- Setup Warning if Supabase keys are not filled yet -->
       <div id="noSupabaseNotice" class="hidden m-4 mb-0 p-3 rounded-xl bg-amber-950/60 border border-amber-700/60 text-xs text-amber-200 leading-relaxed">
         <strong>Admin Setup Needed:</strong> Paste your free <code>supabaseUrl</code> and <code>supabaseKey</code> into <code>APP_CONFIG</code> in <code>index.html</code> to enable accounts & cross-device saving.
       </div>
@@ -112,7 +110,6 @@
 
   <!-- SIDEBAR -->
   <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200">
-    <!-- Header -->
     <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
       <div>
         <h1 id="brandTitle" class="font-bold text-lg tracking-tight bg-gradient-to-r from-rose-400 to-purple-400 bg-clip-text text-transparent"></h1>
@@ -121,7 +118,6 @@
       <button onclick="toggleSidebar(false)" class="md:hidden p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800">✕</button>
     </div>
 
-    <!-- Action Buttons -->
     <div class="p-3 grid grid-cols-2 gap-2 border-b border-zinc-800/80">
       <button onclick="openCharModal()" class="flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium py-2 px-3 rounded-lg transition">
         <span>＋</span> New Bot
@@ -132,10 +128,8 @@
       <input id="importCharFile" type="file" accept=".json" class="hidden" onchange="handleImportCharFile(event)" />
     </div>
 
-    <!-- Character List -->
     <div id="charList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
 
-    <!-- Bottom Controls -->
     <div class="p-3 border-t border-zinc-800 space-y-2 bg-zinc-900/90">
       <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-950/70 border border-zinc-800 text-xs">
         <div class="min-w-0 flex items-center gap-2">
@@ -161,7 +155,6 @@
 
   <!-- MAIN CHAT AREA -->
   <main class="flex-1 flex flex-col h-full min-w-0 bg-zinc-950">
-    <!-- Top Chat Bar -->
     <header class="h-14 border-b border-zinc-800/90 px-3 md:px-5 flex items-center justify-between bg-zinc-950/80 backdrop-blur shrink-0">
       <div class="flex items-center gap-3 min-w-0">
         <button onclick="toggleSidebar(true)" class="md:hidden p-2 -ml-1 text-zinc-300 hover:bg-zinc-800 rounded-lg">☰</button>
@@ -178,7 +171,7 @@
           <span class="hidden sm:inline">Saved</span>
           <span id="chatCountBadge" class="bg-purple-600/80 text-white text-[10px] px-1.5 rounded-full">1</span>
         </button>
-        <button onclick="startNewChatSession()" title="Start New Chat (keeps old one saved)" class="px-2.5 py-1.5 text-zinc-200 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 rounded-lg text-xs font-medium transition">
+        <button onclick="startNewChatSession()" title="Start New Chat" class="px-2.5 py-1.5 text-zinc-200 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 rounded-lg text-xs font-medium transition">
           ＋ New
         </button>
         <button onclick="editActiveChar()" title="Edit Character" class="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg text-sm transition">✏️</button>
@@ -187,10 +180,8 @@
       </div>
     </header>
 
-    <!-- Chat Messages -->
     <div id="chatMessages" class="flex-1 overflow-y-auto px-3 md:px-8 py-5 space-y-5 scroll-smooth"></div>
 
-    <!-- Status / Queue Bar -->
     <div id="statusBar" class="hidden px-4 py-1.5 bg-zinc-900/90 border-t border-zinc-800 text-xs text-purple-300 flex items-center justify-between">
       <span id="statusText" class="flex items-center gap-2">
         <span class="inline-block w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
@@ -199,7 +190,6 @@
       <button onclick="abortGeneration()" class="text-rose-400 hover:text-rose-300 font-medium px-2 py-0.5 rounded bg-rose-950/50">Stop</button>
     </div>
 
-    <!-- Input Composer -->
     <footer class="p-3 md:p-4 border-t border-zinc-800/90 bg-zinc-950 shrink-0">
       <div class="max-w-4xl mx-auto flex flex-col gap-2">
         <div class="flex items-end gap-2 bg-zinc-900 border border-zinc-700/80 focus-within:border-purple-500/70 rounded-2xl p-2 transition">
@@ -211,33 +201,18 @@
             onkeydown="handleInputKey(event)"
             oninput="autoResize(this)"
           ></textarea>
-          <button
-            id="continueBtn"
-            onclick="continueGeneration()"
-            title="Let AI continue writing"
-            class="px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 rounded-xl transition shrink-0"
-          >
-            Continue
-          </button>
-          <button
-            id="sendBtn"
-            onclick="sendMessage()"
-            class="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition shrink-0"
-          >
-            Send
-          </button>
+          <button id="continueBtn" onclick="continueGeneration()" class="px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 rounded-xl transition shrink-0">Continue</button>
+          <button id="sendBtn" onclick="sendMessage()" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-sm font-medium rounded-xl transition shrink-0">Send</button>
         </div>
         <div class="flex items-center justify-between text-[11px] text-zinc-500 px-1">
           <span>Model: <button onclick="openSettingsModal()" id="footerModelLabel" class="text-zinc-400 hover:text-purple-400 underline decoration-dotted">Auto</button></span>
-          <span id="saveStatusLabel" class="text-emerald-400/90">Ready</span>
+          <button onclick="showCloudStatusDetails()" id="saveStatusLabel" class="text-emerald-400/90 hover:underline">Ready</button>
         </div>
       </div>
     </footer>
   </main>
 
   <!-- ==================== MODALS ==================== -->
-
-  <!-- Saved Chats Modal -->
   <div id="chatsModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
@@ -246,15 +221,12 @@
       </div>
       <div class="p-3 border-b border-zinc-800 bg-zinc-900/60 flex justify-between items-center">
         <span class="text-xs text-zinc-400">All chats auto-save to your account.</span>
-        <button onclick="startNewChatSession(); closeModal('chatsModal');" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium rounded-lg">
-          ＋ New Chat
-        </button>
+        <button onclick="startNewChatSession(); closeModal('chatsModal');" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-medium rounded-lg">＋ New Chat</button>
       </div>
       <div id="chatsListContainer" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
     </div>
   </div>
 
-  <!-- Character Create/Edit Modal -->
   <div id="charModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
@@ -279,11 +251,11 @@
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Personality / System Prompt * <span class="text-zinc-500">(Use {{user}} for player)</span></label>
-          <textarea id="charPromptInput" rows="5" placeholder="Describe personality, appearance, relationship to {{user}}, and scenario..." class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
+          <textarea id="charPromptInput" rows="5" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">First Greeting Message</label>
-          <textarea id="charFirstMsgInput" rows="3" placeholder="*She glances up as you walk in...*" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
+          <textarea id="charFirstMsgInput" rows="3" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
         </div>
       </div>
       <div class="p-4 border-t border-zinc-800 flex justify-between items-center bg-zinc-900/90">
@@ -296,7 +268,6 @@
     </div>
   </div>
 
-  <!-- Persona Modal -->
   <div id="personaModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
@@ -310,7 +281,7 @@
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Your Description / Bio (optional)</label>
-          <textarea id="personaBioInput" rows="3" placeholder="How the AI should see you (appearance, role, personality)..." class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
+          <textarea id="personaBioInput" rows="3" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 focus:outline-none focus:border-purple-500"></textarea>
         </div>
       </div>
       <div class="p-4 border-t border-zinc-800 flex justify-end gap-2">
@@ -320,7 +291,6 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
   <div id="settingsModal" class="fixed inset-0 bg-black/75 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
       <div class="p-4 border-b border-zinc-800 flex justify-between items-center">
@@ -332,17 +302,14 @@
           <strong>Default Mode (Free & Uncensored):</strong> Uses <strong>AI Horde</strong> volunteer GPUs. Replies take ~5–25 seconds. For faster priority, grab a free API key at
           <a href="https://aihorde.net/register" target="_blank" class="underline text-purple-300">aihorde.net</a> and paste it below!
         </div>
-
         <div>
           <label class="block text-xs text-zinc-400 mb-1">API Base URL (OpenAI-Compatible)</label>
           <input id="apiUrlInput" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:border-purple-500" />
         </div>
-
         <div>
           <label class="block text-xs text-zinc-400 mb-1">API Key <span class="text-zinc-500">(Default 0000000000 = Free Anonymous)</span></label>
           <input id="apiKeyInput" type="password" placeholder="0000000000" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs font-mono focus:outline-none focus:border-purple-500" />
         </div>
-
         <div>
           <div class="flex justify-between items-center mb-1">
             <label class="text-xs text-zinc-400">Model</label>
@@ -353,7 +320,6 @@
           </select>
           <p id="modelStatusHint" class="text-[11px] text-zinc-500 mt-1"></p>
         </div>
-
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Creativity (Temp): <span id="tempVal">0.85</span></label>
@@ -364,7 +330,6 @@
             <input id="tokensInput" type="range" min="150" max="1000" step="50" oninput="document.getElementById('tokensVal').textContent=this.value" class="w-full accent-purple-500" />
           </div>
         </div>
-
         <div class="pt-2 border-t border-zinc-800 flex flex-wrap gap-2">
           <button onclick="exportAllBackup()" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-xs">💾 Backup All Chats</button>
           <button onclick="document.getElementById('importBackupFile').click()" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-xs">📂 Restore Backup</button>
@@ -388,9 +353,10 @@
     let sb = null;
     let currentUser = null;
     let authMode = "login";
-    let lastCloudSyncAt = 0;
     let cloudSyncTimer = null;
+    let lastCloudError = "";
     let liveModels = [];
+    let lastModelsFetchAt = 0;
     let activeAbortController = null;
     let waitTimerInterval = null;
 
@@ -414,15 +380,12 @@
 
     let state = getDefaultState();
 
-    // ---------- INDEXEDDB HELPERS (Per-user local cache) ----------
     function openDB() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return reject(new Error("No IDB"));
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
-            req.result.createObjectStore(IDB_STORE);
-          }
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -466,10 +429,22 @@
       const el = document.getElementById("saveStatusLabel");
       if (!el) return;
       el.textContent = text;
-      el.className = isError ? "text-rose-400" : "text-emerald-400/90";
+      el.className = isError ? "text-rose-400 hover:underline" : "text-emerald-400/90 hover:underline";
     }
 
-    // ---------- AUTHENTICATION ----------
+    function showCloudStatusDetails() {
+      if (!sb || !currentUser) {
+        alert("You are in Local Guest mode. Log in to an account to sync chats to the cloud.");
+        return;
+      }
+      if (lastCloudError) {
+        alert("Cloud Sync Error:\n" + lastCloudError + "\n\n(Your chats are still safely stored on this device. Usually this means the user_rp_data SQL table wasn't created in Supabase yet!)");
+      } else {
+        alert("Cloud Sync is connected and healthy! Your chats are synced to your account.");
+      }
+    }
+
+    // ---------- AUTH ----------
     function initSupabase() {
       const url = APP_CONFIG.supabaseUrl?.trim();
       const key = APP_CONFIG.supabaseKey?.trim();
@@ -485,7 +460,6 @@
       const loginBtn = document.getElementById("tabLoginBtn");
       const signupBtn = document.getElementById("tabSignupBtn");
       const submitBtn = document.getElementById("authSubmitBtn");
-
       document.getElementById("authErrorBox").classList.add("hidden");
       document.getElementById("authSuccessBox").classList.add("hidden");
 
@@ -522,18 +496,12 @@
 
     async function handleAuthSubmit(e) {
       e.preventDefault();
-      if (!sb) {
-        showAuthMsg("Supabase is not configured yet in APP_CONFIG.");
-        return;
-      }
+      if (!sb) { showAuthMsg("Supabase is not configured yet in APP_CONFIG."); return; }
 
       const rawUser = document.getElementById("authUserInput").value;
       const password = document.getElementById("authPassInput").value;
       const parsed = normalizeAuthEmail(rawUser);
-      if (!parsed) {
-        showAuthMsg("Username must be at least 2 letters/numbers (or enter a valid email).");
-        return;
-      }
+      if (!parsed) { showAuthMsg("Username must be at least 2 letters/numbers (or enter an email)."); return; }
 
       const btn = document.getElementById("authSubmitBtn");
       btn.disabled = true;
@@ -541,20 +509,14 @@
 
       try {
         if (authMode === "login") {
-          const { data, error } = await sb.auth.signInWithPassword({
-            email: parsed.email,
-            password
-          });
+          const { data, error } = await sb.auth.signInWithPassword({ email: parsed.email, password });
           if (error) throw error;
           await startAppForUser(data.user);
         } else {
           const { data, error } = await sb.auth.signUp({
-            email: parsed.email,
-            password,
-            options: { data: { username: parsed.username } }
+            email: parsed.email, password, options: { data: { username: parsed.username } }
           });
           if (error) throw error;
-
           if (data.user && !data.session) {
             showAuthMsg("Account created! Check your email to confirm (or turn OFF 'Confirm email' in Supabase).", true);
           } else if (data.user) {
@@ -588,7 +550,7 @@
       document.getElementById("authScreen").classList.remove("hidden");
     }
 
-    // ---------- STATE LOAD, MIGRATION & CLOUD SYNC ----------
+    // ---------- STATE LOAD & CLOUD SYNC ----------
     function migrateLoadedState(parsed) {
       if (!parsed || typeof parsed !== "object") return;
       state = {
@@ -604,12 +566,7 @@
         Object.entries(parsed.chats).forEach(([charId, msgs]) => {
           if (Array.isArray(msgs) && msgs.length > 0 && (!state.chatSessions[charId] || state.chatSessions[charId].length === 0)) {
             const sid = "chat_mig_" + charId;
-            state.chatSessions[charId] = [{
-              id: sid,
-              title: deriveChatTitle(msgs),
-              updatedAt: Date.now(),
-              messages: msgs
-            }];
+            state.chatSessions[charId] = [{ id: sid, title: deriveChatTitle(msgs), updatedAt: Date.now(), messages: msgs }];
             state.activeSessionByChar[charId] = sid;
           }
         });
@@ -617,10 +574,7 @@
       }
 
       const existingIds = new Set(state.characters.map(c => c.id));
-      SHARED_CHARACTERS.forEach(sc => {
-        if (!existingIds.has(sc.id)) state.characters.push({ ...sc });
-      });
-
+      SHARED_CHARACTERS.forEach(sc => { if (!existingIds.has(sc.id)) state.characters.push({ ...sc }); });
       if (!state.activeCharId || !state.characters.find(c => c.id === state.activeCharId)) {
         state.activeCharId = state.characters[0]?.id || null;
       }
@@ -632,43 +586,21 @@
 
       let localCached = await idbGet(slot);
       if (!localCached && !currentUser) {
-        try {
-          const legacy = localStorage.getItem(LEGACY_LOCAL_KEY);
-          if (legacy) localCached = JSON.parse(legacy);
-        } catch {}
+        try { const legacy = localStorage.getItem(LEGACY_LOCAL_KEY); if (legacy) localCached = JSON.parse(legacy); } catch {}
       }
 
       if (sb && currentUser) {
         setSaveStatus("Loading from cloud...");
-        const { data, error } = await sb
-          .from("user_rp_data")
-          .select("state, updated_at")
-          .eq("user_id", currentUser.id)
-          .maybeSingle();
-
-        if (!error && data?.state && Object.keys(data.state).length > 0) {
+        const { data, error } = await sb.from("user_rp_data").select("state, updated_at").eq("user_id", currentUser.id).maybeSingle();
+        if (error) {
+          lastCloudError = error.message || JSON.stringify(error);
+        } else if (data?.state && Object.keys(data.state).length > 0) {
+          lastCloudError = "";
           const cloudTime = new Date(data.updated_at).getTime() || 0;
           const localTime = localCached?.updatedAt || 0;
-
-          if (cloudTime >= localTime || !localCached) {
-            migrateLoadedState(data.state);
-            lastCloudSyncAt = cloudTime;
-          } else {
-            migrateLoadedState(localCached);
-          }
+          migrateLoadedState(cloudTime >= localTime || !localCached ? data.state : localCached);
         } else if (localCached) {
           migrateLoadedState(localCached);
-        } else {
-          try {
-            const legacyRaw = localStorage.getItem(LEGACY_LOCAL_KEY);
-            if (legacyRaw) {
-              const legacyParsed = JSON.parse(legacyRaw);
-              const hasOldChats = legacyParsed?.chats && Object.keys(legacyParsed.chats).length > 0;
-              if (hasOldChats && confirm("We found old chats saved on this device. Import them into your new account?")) {
-                migrateLoadedState(legacyParsed);
-              }
-            }
-          } catch {}
         }
         await idbSet(slot, state);
         await pushToCloudNow();
@@ -685,9 +617,7 @@
       setSaveStatus("Saving...");
 
       const idbOk = await idbSet(slot, state);
-      if (!currentUser) {
-        try { localStorage.setItem(LEGACY_LOCAL_KEY, JSON.stringify(state)); } catch {}
-      }
+      if (!currentUser) { try { localStorage.setItem(LEGACY_LOCAL_KEY, JSON.stringify(state)); } catch {} }
 
       if (sb && currentUser) {
         if (immediateCloud) {
@@ -706,22 +636,20 @@
     async function pushToCloudNow() {
       if (!sb || !currentUser) return false;
       try {
-        const nowIso = new Date().toISOString();
-        const { error } = await sb
-          .from("user_rp_data")
-          .upsert({
-            user_id: currentUser.id,
-            username: getUserDisplayName(),
-            state: state,
-            updated_at: nowIso
-          }, { onConflict: "user_id" });
+        await sb.auth.getSession();
+        const { error } = await sb.from("user_rp_data").upsert({
+          user_id: currentUser.id,
+          username: getUserDisplayName(),
+          state: state,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
 
         if (error) throw error;
-        lastCloudSyncAt = Date.now();
+        lastCloudError = "";
         setSaveStatus("Saved to Cloud ☁️✓");
         return true;
       } catch (err) {
-        console.warn("Cloud sync error:", err.message);
+        lastCloudError = err.message || String(err);
         setSaveStatus("Saved locally (Cloud offline)", true);
         return false;
       }
@@ -731,18 +659,14 @@
       if (!sb || !currentUser) return;
       setSaveStatus("Syncing...");
       await checkAndPullNewerCloud();
-      await pushToCloudNow();
+      const ok = await pushToCloudNow();
+      if (!ok) showCloudStatusDetails();
     }
 
     async function checkAndPullNewerCloud() {
       if (!sb || !currentUser || activeAbortController) return;
       try {
-        const { data, error } = await sb
-          .from("user_rp_data")
-          .select("state, updated_at")
-          .eq("user_id", currentUser.id)
-          .maybeSingle();
-
+        const { data, error } = await sb.from("user_rp_data").select("state, updated_at").eq("user_id", currentUser.id).maybeSingle();
         if (!error && data?.state) {
           const cloudTime = new Date(data.updated_at).getTime() || 0;
           if (cloudTime > (state.updatedAt || 0) + 2000) {
@@ -764,21 +688,19 @@
       document.getElementById("brandTitle").textContent = APP_CONFIG.siteTitle;
       document.getElementById("brandSubtitle").textContent = APP_CONFIG.siteSubtitle;
 
-      const hasSupabase = initSupabase();
-      if (!hasSupabase) {
+      if (!initSupabase()) {
         document.getElementById("noSupabaseNotice").classList.remove("hidden");
         document.getElementById("authSubmitBtn").disabled = true;
         return;
       }
 
       const { data: { session } } = await sb.auth.getSession();
-      if (session?.user) {
-        await startAppForUser(session.user);
-      }
+      if (session?.user) await startAppForUser(session.user);
 
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && sb && currentUser) {
-          checkAndPullNewerCloud();
+        if (document.visibilityState === "visible") {
+          if (sb && currentUser) checkAndPullNewerCloud();
+          if (Date.now() - lastModelsFetchAt > 60000) fetchLiveModels(false);
         }
       });
     }
@@ -786,7 +708,6 @@
     async function startAppForUser(user) {
       currentUser = user;
       document.getElementById("authScreen").classList.add("hidden");
-
       const badgeDot = document.getElementById("accountBadgeDot");
       const nameLabel = document.getElementById("accountUsernameLabel");
       const syncBtn = document.getElementById("manualSyncBtn");
@@ -811,17 +732,12 @@
 
     // ---------- HELPERS ----------
     function escapeHtml(str) {
-      return (str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return (str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function formatRoleplayText(text) {
       const cleaned = (text || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-      const escaped = escapeHtml(cleaned);
-      return escaped
+      return escapeHtml(cleaned)
         .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
         .replace(/\*([^*]+?)\*/g, '<em class="text-purple-300/90 italic">$1</em>')
         .replace(/\n/g, "<br>");
@@ -830,9 +746,7 @@
     function replacePlaceholders(text, char) {
       const userName = state.persona.name?.trim() || "User";
       const charName = char?.name || "AI";
-      return (text || "")
-        .replace(/\{\{user\}\}/gi, userName)
-        .replace(/\{\{char\}\}/gi, charName);
+      return (text || "").replace(/\{\{user\}\}/gi, userName).replace(/\{\{char\}\}/gi, charName);
     }
 
     function renderAvatarHtml(avatar, fallbackName) {
@@ -843,13 +757,11 @@
       return `<span>${escapeHtml(val || (fallbackName || "🤖")[0])}</span>`;
     }
 
-    function getActiveChar() {
-      return state.characters.find(c => c.id === state.activeCharId);
-    }
+    function getActiveChar() { return state.characters.find(c => c.id === state.activeCharId); }
 
     function deriveChatTitle(messages) {
       const firstUser = (messages || []).find(m => m.role === "user");
-      if (firstUser && firstUser.content) {
+      if (firstUser?.content) {
         const clean = firstUser.content.replace(/\s+/g, " ").trim();
         return clean.length > 34 ? clean.slice(0, 34) + "..." : clean;
       }
@@ -860,28 +772,14 @@
       const sbEl = document.getElementById("sidebar");
       const bdEl = document.getElementById("mobileBackdrop");
       const shouldOpen = typeof force === "boolean" ? force : sbEl.classList.contains("-translate-x-full");
-      if (shouldOpen) {
-        sbEl.classList.remove("-translate-x-full");
-        bdEl.classList.remove("hidden");
-      } else {
-        sbEl.classList.add("-translate-x-full");
-        bdEl.classList.add("hidden");
-      }
+      sbEl.classList.toggle("-translate-x-full", !shouldOpen);
+      bdEl.classList.toggle("hidden", !shouldOpen);
     }
 
-    function autoResize(el) {
-      el.style.height = "auto";
-      el.style.height = Math.min(el.scrollHeight, 160) + "px";
-    }
+    function autoResize(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 160) + "px"; }
+    function handleInputKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
 
-    function handleInputKey(e) {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    }
-
-    // ---------- CHAT SESSIONS MANAGEMENT ----------
+    // ---------- CHAT SESSIONS ----------
     function getCharSessions(charId) {
       if (!state.chatSessions[charId]) state.chatSessions[charId] = [];
       return state.chatSessions[charId];
@@ -889,12 +787,7 @@
 
     function createSessionObj(char) {
       const greeting = replacePlaceholders(char.firstMessage || `*${char.name} greets you.*`, char);
-      return {
-        id: "chat_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-        title: "New Chat",
-        updatedAt: Date.now(),
-        messages: [{ role: "assistant", content: greeting }]
-      };
+      return { id: "chat_" + Date.now() + "_" + Math.floor(Math.random() * 1000), title: "New Chat", updatedAt: Date.now(), messages: [{ role: "assistant", content: greeting }] };
     }
 
     function ensureActiveSession(char) {
@@ -907,8 +800,7 @@
         saveState();
         return s;
       }
-      const activeId = state.activeSessionByChar[char.id];
-      let session = sessions.find(s => s.id === activeId);
+      let session = sessions.find(s => s.id === state.activeSessionByChar[char.id]);
       if (!session) {
         session = sessions[0];
         state.activeSessionByChar[char.id] = session.id;
@@ -922,10 +814,7 @@
       if (!char) return;
       const sessions = getCharSessions(char.id);
       const current = ensureActiveSession(char);
-      if (current && current.messages.length <= 1) {
-        renderActiveChat();
-        return;
-      }
+      if (current && current.messages.length <= 1) { renderActiveChat(); return; }
       const newSess = createSessionObj(char);
       sessions.unshift(newSess);
       state.activeSessionByChar[char.id] = newSess.id;
@@ -947,34 +836,24 @@
       const container = document.getElementById("chatsListContainer");
       const sessions = getCharSessions(char.id);
       const activeId = state.activeSessionByChar[char.id];
-
       container.innerHTML = "";
       sessions.forEach(s => {
         const isCurrent = s.id === activeId;
-        const dateStr = new Date(s.updatedAt || Date.now()).toLocaleString([], {
-          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
-        });
+        const dateStr = new Date(s.updatedAt || Date.now()).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
         const card = document.createElement("div");
-        card.className = `p-3 rounded-xl border transition ${
-          isCurrent ? "bg-purple-600/15 border-purple-500/50" : "bg-zinc-950/70 border-zinc-800 hover:border-zinc-700"
-        }`;
+        card.className = `p-3 rounded-xl border transition ${isCurrent ? "bg-purple-600/15 border-purple-500/50" : "bg-zinc-950/70 border-zinc-800 hover:border-zinc-700"}`;
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <button onclick="switchChatSession('${escapeHtml(s.id)}')" class="text-left flex-1 min-w-0">
-              <div class="font-medium text-sm text-zinc-100 truncate">
-                ${isCurrent ? "🟢 " : ""}${escapeHtml(s.title || "Saved Chat")}
-              </div>
-              <div class="text-[11px] text-zinc-400 mt-0.5">
-                ${s.messages.length} messages • ${escapeHtml(dateStr)}
-              </div>
+              <div class="font-medium text-sm text-zinc-100 truncate">${isCurrent ? "🟢 " : ""}${escapeHtml(s.title || "Saved Chat")}</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">${s.messages.length} messages • ${escapeHtml(dateStr)}</div>
             </button>
             <div class="flex items-center gap-1 shrink-0 text-xs">
               <button onclick="renameChatSession('${escapeHtml(s.id)}')" title="Rename" class="p-1.5 text-zinc-400 hover:text-white rounded hover:bg-zinc-800">✏️</button>
               <button onclick="exportChatTxt('${escapeHtml(s.id)}')" title="Download .txt" class="p-1.5 text-zinc-400 hover:text-white rounded hover:bg-zinc-800">📄</button>
               ${sessions.length > 1 ? `<button onclick="deleteChatSession('${escapeHtml(s.id)}')" title="Delete" class="p-1.5 text-zinc-400 hover:text-rose-400 rounded hover:bg-zinc-800">🗑️</button>` : ""}
             </div>
-          </div>
-        `;
+          </div>`;
         container.appendChild(card);
       });
     }
@@ -993,22 +872,15 @@
       const s = getCharSessions(char.id).find(x => x.id === sessionId);
       if (!s) return;
       const newTitle = prompt("Rename this chat:", s.title);
-      if (newTitle && newTitle.trim()) {
-        s.title = newTitle.trim();
-        saveState();
-        renderChatsModalList();
-      }
+      if (newTitle?.trim()) { s.title = newTitle.trim(); saveState(); renderChatsModalList(); }
     }
 
     function deleteChatSession(sessionId) {
       const char = getActiveChar();
       const sessions = getCharSessions(char.id);
-      if (sessions.length <= 1) return;
-      if (!confirm("Delete this saved chat permanently?")) return;
+      if (sessions.length <= 1 || !confirm("Delete this saved chat permanently?")) return;
       state.chatSessions[char.id] = sessions.filter(x => x.id !== sessionId);
-      if (state.activeSessionByChar[char.id] === sessionId) {
-        state.activeSessionByChar[char.id] = state.chatSessions[char.id][0].id;
-      }
+      if (state.activeSessionByChar[char.id] === sessionId) state.activeSessionByChar[char.id] = state.chatSessions[char.id][0].id;
       saveState(true);
       renderChatsModalList();
       renderSidebar();
@@ -1021,9 +893,8 @@
       if (!s) return;
       const userName = state.persona.name || "You";
       const lines = s.messages.map(m => `${m.role === "user" ? userName : char.name}:\n${m.content}\n`).join("\n---\n\n");
-      const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([lines], { type: "text/plain;charset=utf-8" }));
       a.download = `${char.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-chat.txt`;
       a.click();
     }
@@ -1037,40 +908,26 @@
         const count = getCharSessions(c.id).length;
         const btn = document.createElement("button");
         btn.onclick = () => selectCharacter(c.id);
-        btn.className = `w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition ${
-          isActive ? "bg-purple-600/20 border border-purple-500/40 text-white" : "hover:bg-zinc-800/70 text-zinc-300 border border-transparent"
-        }`;
+        btn.className = `w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition ${isActive ? "bg-purple-600/20 border border-purple-500/40 text-white" : "hover:bg-zinc-800/70 text-zinc-300 border border-transparent"}`;
         btn.innerHTML = `
-          <div class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-lg shrink-0 overflow-hidden border border-zinc-700">
-            ${renderAvatarHtml(c.avatar, c.name)}
-          </div>
+          <div class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-lg shrink-0 overflow-hidden border border-zinc-700">${renderAvatarHtml(c.avatar, c.name)}</div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-1">
               <span class="font-medium text-sm truncate">${escapeHtml(c.name)}</span>
               ${count > 0 ? `<span class="text-[10px] text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded-full shrink-0">${count}</span>` : ""}
             </div>
             <div class="text-xs text-zinc-400 truncate">${escapeHtml(c.tagline || "")}</div>
-          </div>
-        `;
+          </div>`;
         list.appendChild(btn);
       });
     }
 
-    function selectCharacter(id) {
-      state.activeCharId = id;
-      saveState();
-      renderSidebar();
-      renderActiveChat();
-      toggleSidebar(false);
-    }
+    function selectCharacter(id) { state.activeCharId = id; saveState(); renderSidebar(); renderActiveChat(); toggleSidebar(false); }
 
     function renderActiveChat() {
       const char = getActiveChar();
       const container = document.getElementById("chatMessages");
-      if (!char) {
-        container.innerHTML = `<div class="text-center text-zinc-500 mt-20">Create or select a character to begin.</div>`;
-        return;
-      }
+      if (!char) { container.innerHTML = `<div class="text-center text-zinc-500 mt-20">Create or select a character to begin.</div>`; return; }
 
       document.getElementById("activeCharAvatar").innerHTML = renderAvatarHtml(char.avatar, char.name);
       document.getElementById("activeCharName").textContent = char.name;
@@ -1085,71 +942,48 @@
         const isUser = msg.role === "user";
         const wrapper = document.createElement("div");
         wrapper.className = `max-w-4xl mx-auto flex gap-3 msg-enter ${isUser ? "flex-row-reverse" : ""}`;
-
         const avatarDiv = isUser
           ? `<div class="w-8 h-8 rounded-full bg-purple-700 flex items-center justify-center text-xs font-bold shrink-0 mt-1">${escapeHtml((state.persona.name || "U")[0].toUpperCase())}</div>`
           : `<div class="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-sm shrink-0 overflow-hidden mt-1">${renderAvatarHtml(char.avatar, char.name)}</div>`;
-
-        const bubbleClass = isUser
-          ? "bg-purple-600/25 border border-purple-500/30 text-zinc-100 rounded-2xl rounded-tr-sm"
-          : "bg-zinc-900 border border-zinc-800 text-zinc-200 rounded-2xl rounded-tl-sm";
-
+        const bubbleClass = isUser ? "bg-purple-600/25 border border-purple-500/30 text-zinc-100 rounded-2xl rounded-tr-sm" : "bg-zinc-900 border border-zinc-800 text-zinc-200 rounded-2xl rounded-tl-sm";
         const speakerName = isUser ? (state.persona.name || "You") : char.name;
         const isLastAssistant = !isUser && index === messages.length - 1;
 
         wrapper.innerHTML = `
           ${avatarDiv}
           <div class="flex flex-col max-w-[85%] md:max-w-[75%] ${isUser ? "items-end" : "items-start"}">
-            <div class="flex items-center gap-2 mb-1 px-1">
-              <span class="text-xs font-medium text-zinc-400">${escapeHtml(speakerName)}</span>
-            </div>
-            <div id="msg-body-${index}" class="px-4 py-3 text-sm md:text-[15px] leading-relaxed ${bubbleClass}">
-              ${formatRoleplayText(msg.content)}
-            </div>
+            <div class="flex items-center gap-2 mb-1 px-1"><span class="text-xs font-medium text-zinc-400">${escapeHtml(speakerName)}</span></div>
+            <div id="msg-body-${index}" class="px-4 py-3 text-sm md:text-[15px] leading-relaxed ${bubbleClass}">${formatRoleplayText(msg.content)}</div>
             <div class="flex items-center gap-2 mt-1 px-1 text-[11px] text-zinc-500">
               <button onclick="startEditMessage(${index})" class="hover:text-zinc-200">Edit</button>
               ${isLastAssistant && index > 0 ? `<button onclick="regenerateLast()" class="hover:text-purple-400">↻ Regenerate</button>` : ""}
               ${index > 0 ? `<button onclick="deleteMessage(${index})" class="hover:text-rose-400">Delete</button>` : ""}
             </div>
-          </div>
-        `;
+          </div>`;
         container.appendChild(wrapper);
       });
-
       container.scrollTop = container.scrollHeight;
     }
 
-    // ---------- MESSAGE ACTIONS ----------
     function startEditMessage(index) {
-      const char = getActiveChar();
-      const session = ensureActiveSession(char);
-      const bodyEl = document.getElementById(`msg-body-${index}`);
-      const currentText = session.messages[index].content;
-
-      bodyEl.innerHTML = `
-        <textarea id="edit-box-${index}" rows="4" class="w-full min-w-[240px] md:min-w-[400px] bg-zinc-950 border border-purple-500 rounded-lg p-2 text-sm text-zinc-100 focus:outline-none">${escapeHtml(currentText)}</textarea>
+      const session = ensureActiveSession(getActiveChar());
+      document.getElementById(`msg-body-${index}`).innerHTML = `
+        <textarea id="edit-box-${index}" rows="4" class="w-full min-w-[240px] md:min-w-[400px] bg-zinc-950 border border-purple-500 rounded-lg p-2 text-sm text-zinc-100 focus:outline-none">${escapeHtml(session.messages[index].content)}</textarea>
         <div class="flex justify-end gap-2 mt-2">
           <button onclick="renderActiveChat()" class="px-2.5 py-1 text-xs bg-zinc-800 rounded-md">Cancel</button>
           <button onclick="saveEditMessage(${index})" class="px-2.5 py-1 text-xs bg-purple-600 text-white rounded-md">Save</button>
-        </div>
-      `;
+        </div>`;
     }
 
     function saveEditMessage(index) {
-      const char = getActiveChar();
-      const session = ensureActiveSession(char);
+      const session = ensureActiveSession(getActiveChar());
       const newVal = document.getElementById(`edit-box-${index}`).value.trim();
-      if (newVal) {
-        session.messages[index].content = newVal;
-        session.updatedAt = Date.now();
-        saveState(true);
-      }
+      if (newVal) { session.messages[index].content = newVal; session.updatedAt = Date.now(); saveState(true); }
       renderActiveChat();
     }
 
     function deleteMessage(index) {
-      const char = getActiveChar();
-      const session = ensureActiveSession(char);
+      const session = ensureActiveSession(getActiveChar());
       session.messages.splice(index, 1);
       session.updatedAt = Date.now();
       saveState(true);
@@ -1158,18 +992,16 @@
 
     function resetCurrentChat() {
       const char = getActiveChar();
-      if (!char) return;
-      if (!confirm(`Clear messages in this chat with ${char.name}?\n(Tip: Use '＋ New' instead if you want to keep this chat saved!)`)) return;
+      if (!char || !confirm(`Clear messages in this chat with ${char.name}?\n(Tip: Use '＋ New' instead to keep this chat saved!)`)) return;
       const session = ensureActiveSession(char);
-      const greeting = replacePlaceholders(char.firstMessage || `*${char.name} greets you.*`, char);
-      session.messages = [{ role: "assistant", content: greeting }];
+      session.messages = [{ role: "assistant", content: replacePlaceholders(char.firstMessage || `*${char.name} greets you.*`, char) }];
       session.title = "New Chat";
       session.updatedAt = Date.now();
       saveState(true);
       renderActiveChat();
     }
 
-    // ---------- AI HORDE / OPENAI GENERATION ----------
+    // ---------- AI GENERATION (WITH AUTO-REFRESH & RETRY) ----------
     async function fetchLiveModels(showAlert) {
       const base = (state.settings.baseUrl || APP_CONFIG.defaultApiUrl).replace(/\/+$/, "");
       const hint = document.getElementById("modelStatusHint");
@@ -1182,19 +1014,16 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         liveModels = Array.isArray(data.data) ? data.data : [];
+        lastModelsFetchAt = Date.now();
 
         const currentVal = state.settings.model || "auto";
         select.innerHTML = `<option value="auto">✨ Auto (Best Online RP Model)</option>`;
-        liveModels
-          .sort((a, b) => (a.id || "").localeCompare(b.id || ""))
-          .forEach(m => {
-            const opt = document.createElement("option");
-            opt.value = m.id;
-            const ctx = m.context_length ? ` (${Math.round(m.context_length / 1024)}k ctx)` : "";
-            opt.textContent = `${m.id}${ctx}`;
-            select.appendChild(opt);
-          });
-
+        liveModels.sort((a, b) => (a.id || "").localeCompare(b.id || "")).forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = `${m.id}${m.context_length ? ` (${Math.round(m.context_length / 1024)}k ctx)` : ""}`;
+          select.appendChild(opt);
+        });
         select.value = [...select.options].some(o => o.value === currentVal) ? currentVal : "auto";
         if (hint) hint.textContent = `${liveModels.length} models currently online.`;
         document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-emerald-400";
@@ -1206,23 +1035,15 @@
     }
 
     function pickBestRpModels(models) {
-      const preferred = [
-        "stheno", "rocinante", "magnum", "lumimaid", "nemo", "mytho",
-        "unholy", "psyfighter", "fimbulvetr", "violet", "rp", "llama-3.3",
-        "llama-3.1", "llama-3", "mistral", "qwen"
-      ];
-      const scored = models.map(m => {
+      const preferred = ["stheno", "rocinante", "magnum", "lumimaid", "nemo", "mytho", "unholy", "psyfighter", "fimbulvetr", "violet", "rp", "llama-3.3", "llama-3.1", "llama-3", "mistral", "qwen"];
+      return models.map(m => {
         const id = (m.id || "").toLowerCase();
         let score = 0;
-        preferred.forEach((kw, idx) => {
-          if (id.includes(kw)) score += (preferred.length - idx) * 10;
-        });
+        preferred.forEach((kw, idx) => { if (id.includes(kw)) score += (preferred.length - idx) * 10; });
         if (id.includes("1b") || id.includes("1.7b")) score -= 25;
         if ((m.context_length || 0) >= 8000) score += 15;
         return { id: m.id, score };
-      });
-      scored.sort((a, b) => b.score - a.score);
-      return scored.map(s => s.id);
+      }).sort((a, b) => b.score - a.score).map(s => s.id);
     }
 
     async function sendMessage() {
@@ -1233,16 +1054,13 @@
 
       const session = ensureActiveSession(char);
       session.messages.push({ role: "user", content: text });
-      if (session.title === "New Chat") {
-        session.title = deriveChatTitle(session.messages);
-      }
+      if (session.title === "New Chat") session.title = deriveChatTitle(session.messages);
       session.updatedAt = Date.now();
 
       input.value = "";
       input.style.height = "auto";
       await saveState(true);
       renderActiveChat();
-
       await generateReply(char);
     }
 
@@ -1270,7 +1088,6 @@
       const bar = document.getElementById("statusBar");
       document.getElementById("sendBtn").disabled = isLoading;
       document.getElementById("continueBtn").disabled = isLoading;
-
       if (isLoading) {
         bar.classList.remove("hidden");
         let secs = 0;
@@ -1287,36 +1104,26 @@
     }
 
     function abortGeneration() {
-      if (activeAbortController) {
-        activeAbortController.abort();
-        activeAbortController = null;
-        setGeneratingUI(false);
-      }
+      if (activeAbortController) { activeAbortController.abort(); activeAbortController = null; setGeneratingUI(false); }
     }
 
-    async function generateReply(char, isContinue = false) {
+    async function generateReply(char, isContinue = false, isRetry = false) {
       const base = (state.settings.baseUrl || APP_CONFIG.defaultApiUrl).replace(/\/+$/, "");
       const isHorde = base.includes("aihorde.net");
       const session = ensureActiveSession(char);
 
-      if (liveModels.length === 0) await fetchLiveModels(false);
+      // Refresh model list if stale (> 60s) or retrying after a disconnected worker
+      if (liveModels.length === 0 || Date.now() - lastModelsFetchAt > 60000 || isRetry) {
+        await fetchLiveModels(false);
+      }
 
       const userName = state.persona.name?.trim() || "User";
-      const bioLine = state.persona.bio?.trim()
-        ? `\n[About ${userName}: ${state.persona.bio.trim()}]`
-        : "";
-
+      const bioLine = state.persona.bio?.trim() ? `\n[About ${userName}: ${state.persona.bio.trim()}]` : "";
       const sysContent = replacePlaceholders(char.systemPrompt, char) +
         `\n\n[Roleplay Rules: You are ${char.name}. The user's name is ${userName}.${bioLine} Stay completely in character, use *asterisks* for actions, and never write dialogue or actions for ${userName}.]`;
 
-      const history = session.messages.slice(-22).map(m => ({
-        role: m.role,
-        content: m.content
-      }));
-
-      if (isContinue) {
-        history.push({ role: "user", content: "(Continue the scene seamlessly from your last message.)" });
-      }
+      const history = session.messages.slice(-22).map(m => ({ role: m.role, content: m.content }));
+      if (isContinue) history.push({ role: "user", content: "(Continue the scene seamlessly from your last message.)" });
 
       const payload = {
         messages: [{ role: "system", content: sysContent }, ...history],
@@ -1326,7 +1133,8 @@
 
       const selected = state.settings.model || "auto";
       if (isHorde && selected === "auto" && liveModels.length > 0) {
-        payload.models = pickBestRpModels(liveModels).slice(0, 5);
+        const candidates = pickBestRpModels(liveModels);
+        payload.models = isRetry ? [candidates[0]] : candidates.slice(0, 3);
       } else if (selected !== "auto") {
         payload.model = selected;
       } else {
@@ -1349,7 +1157,12 @@
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(data.error?.message || data.message || `API Error ${res.status}`);
+          const errMsg = data.error?.message || data.message || `API Error ${res.status}`;
+          if (isHorde && !isRetry && (errMsg.includes("not known") || errMsg.includes("no online worker"))) {
+            activeAbortController = null;
+            return await generateReply(char, isContinue, true);
+          }
+          throw new Error(errMsg);
         }
 
         const replyText = data.choices?.[0]?.message?.content?.trim();
@@ -1361,7 +1174,7 @@
         renderActiveChat();
       } catch (err) {
         if (err.name !== "AbortError") {
-          alert(`AI Request Failed: ${err.message}\n\nTip: Volunteer workers go on/offline. Try clicking 'Refresh Live Models' in Settings or hit Regenerate!`);
+          alert(`AI Request Failed: ${err.message}\n\nTip: Tap Settings -> Refresh Live Models or hit Regenerate!`);
         }
       } finally {
         activeAbortController = null;
@@ -1369,18 +1182,9 @@
       }
     }
 
-    // ---------- MODALS: CHARACTER ----------
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove("hidden");
-      el.classList.add("flex");
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add("hidden");
-      el.classList.remove("flex");
-    }
+    // ---------- MODALS & SETTINGS ----------
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove("hidden"); el.classList.add("flex"); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add("hidden"); el.classList.remove("flex"); }
 
     function openCharModal(charToEdit = null) {
       document.getElementById("charModalTitle").textContent = charToEdit ? "Edit Character" : "Create New Character";
@@ -1390,18 +1194,11 @@
       document.getElementById("charTaglineInput").value = charToEdit ? (charToEdit.tagline || "") : "";
       document.getElementById("charPromptInput").value = charToEdit ? (charToEdit.systemPrompt || "") : "";
       document.getElementById("charFirstMsgInput").value = charToEdit ? (charToEdit.firstMessage || "") : "";
-
-      const delBtn = document.getElementById("deleteCharBtn");
-      if (charToEdit && state.characters.length > 1) delBtn.classList.remove("hidden");
-      else delBtn.classList.add("hidden");
-
+      document.getElementById("deleteCharBtn").classList.toggle("hidden", !(charToEdit && state.characters.length > 1));
       openModal("charModal");
     }
 
-    function editActiveChar() {
-      const char = getActiveChar();
-      if (char) openCharModal(char);
-    }
+    function editActiveChar() { const char = getActiveChar(); if (char) openCharModal(char); }
 
     function saveCharacter() {
       const id = document.getElementById("editCharId").value;
@@ -1410,61 +1207,39 @@
       const tagline = document.getElementById("charTaglineInput").value.trim();
       const systemPrompt = document.getElementById("charPromptInput").value.trim();
       const firstMessage = document.getElementById("charFirstMsgInput").value.trim();
-
-      if (!name || !systemPrompt) {
-        alert("Please enter at least a Character Name and Personality/System Prompt.");
-        return;
-      }
+      if (!name || !systemPrompt) { alert("Please enter a Character Name and Personality."); return; }
 
       if (id) {
         const idx = state.characters.findIndex(c => c.id === id);
-        if (idx !== -1) {
-          state.characters[idx] = { ...state.characters[idx], name, avatar, tagline, systemPrompt, firstMessage };
-        }
+        if (idx !== -1) state.characters[idx] = { ...state.characters[idx], name, avatar, tagline, systemPrompt, firstMessage };
       } else {
-        const newChar = {
-          id: "char_" + Date.now(),
-          name, avatar, tagline, systemPrompt,
-          firstMessage: firstMessage || `*${name} looks over at {{user}}.*`
-        };
+        const newChar = { id: "char_" + Date.now(), name, avatar, tagline, systemPrompt, firstMessage: firstMessage || `*${name} looks over at {{user}}.*` };
         state.characters.push(newChar);
         state.activeCharId = newChar.id;
       }
-
-      saveState(true);
-      closeModal("charModal");
-      renderSidebar();
-      renderActiveChat();
+      saveState(true); closeModal("charModal"); renderSidebar(); renderActiveChat();
     }
 
     function deleteEditingChar() {
       const id = document.getElementById("editCharId").value;
-      if (!id || state.characters.length <= 1) return;
-      if (!confirm("Delete this character and all its saved chats?")) return;
+      if (!id || state.characters.length <= 1 || !confirm("Delete this character and all its saved chats?")) return;
       state.characters = state.characters.filter(c => c.id !== id);
       delete state.chatSessions[id];
       delete state.activeSessionByChar[id];
       if (state.activeCharId === id) state.activeCharId = state.characters[0].id;
-      saveState(true);
-      closeModal("charModal");
-      renderSidebar();
-      renderActiveChat();
+      saveState(true); closeModal("charModal"); renderSidebar(); renderActiveChat();
     }
 
-    // ---------- SHARE / IMPORT CHARACTERS ----------
     function exportActiveChar() {
       const char = getActiveChar();
       if (!char) return;
-      const blob = new Blob([JSON.stringify(char, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(char, null, 2)], { type: "application/json" }));
       a.download = `${char.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
       a.click();
     }
 
-    function triggerImportChar() {
-      document.getElementById("importCharFile").click();
-    }
+    function triggerImportChar() { document.getElementById("importCharFile").click(); }
 
     function handleImportCharFile(e) {
       const file = e.target.files[0];
@@ -1483,19 +1258,13 @@
           };
           state.characters.push(imported);
           state.activeCharId = imported.id;
-          saveState(true);
-          renderSidebar();
-          renderActiveChat();
-          toggleSidebar(false);
-        } catch {
-          alert("Invalid character JSON file.");
-        }
+          saveState(true); renderSidebar(); renderActiveChat(); toggleSidebar(false);
+        } catch { alert("Invalid character JSON file."); }
       };
       reader.readAsText(file);
       e.target.value = "";
     }
 
-    // ---------- PERSONA & SETTINGS ----------
     function openPersonaModal() {
       document.getElementById("personaNameInput").value = state.persona.name || "";
       document.getElementById("personaBioInput").value = state.persona.bio || "";
@@ -1505,15 +1274,10 @@
     function savePersona() {
       state.persona.name = document.getElementById("personaNameInput").value.trim() || "Alex";
       state.persona.bio = document.getElementById("personaBioInput").value.trim();
-      saveState(true);
-      updatePersonaLabel();
-      closeModal("personaModal");
-      renderActiveChat();
+      saveState(true); updatePersonaLabel(); closeModal("personaModal"); renderActiveChat();
     }
 
-    function updatePersonaLabel() {
-      document.getElementById("personaSidebarName").textContent = state.persona.name || "My Persona";
-    }
+    function updatePersonaLabel() { document.getElementById("personaSidebarName").textContent = state.persona.name || "My Persona"; }
 
     function openSettingsModal() {
       document.getElementById("apiUrlInput").value = state.settings.baseUrl;
@@ -1532,20 +1296,15 @@
       state.settings.model = document.getElementById("modelSelect").value;
       state.settings.temperature = parseFloat(document.getElementById("tempInput").value);
       state.settings.maxTokens = parseInt(document.getElementById("tokensInput").value, 10);
-      saveState(true);
-      updateFooterModelLabel();
-      closeModal("settingsModal");
-      fetchLiveModels(false);
+      saveState(true); updateFooterModelLabel(); closeModal("settingsModal"); fetchLiveModels(false);
     }
 
     function resetSettingsDefault() {
       document.getElementById("apiUrlInput").value = APP_CONFIG.defaultApiUrl;
       document.getElementById("apiKeyInput").value = APP_CONFIG.defaultApiKey;
       document.getElementById("modelSelect").value = "auto";
-      document.getElementById("tempInput").value = 0.85;
-      document.getElementById("tempVal").textContent = "0.85";
-      document.getElementById("tokensInput").value = 400;
-      document.getElementById("tokensVal").textContent = "400";
+      document.getElementById("tempInput").value = 0.85; document.getElementById("tempVal").textContent = "0.85";
+      document.getElementById("tokensInput").value = 400; document.getElementById("tokensVal").textContent = "400";
     }
 
     function updateFooterModelLabel() {
@@ -1554,9 +1313,8 @@
     }
 
     function exportAllBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
       a.download = `sonmal-rp-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     }
@@ -1571,15 +1329,10 @@
           if (!parsed.characters || (!parsed.chats && !parsed.chatSessions)) throw new Error();
           migrateLoadedState(parsed);
           await saveState(true);
-          renderSidebar();
-          renderActiveChat();
-          updatePersonaLabel();
-          updateFooterModelLabel();
+          renderSidebar(); renderActiveChat(); updatePersonaLabel(); updateFooterModelLabel();
           closeModal("settingsModal");
           alert("Backup restored and synced to your account!");
-        } catch {
-          alert("Invalid backup file.");
-        }
+        } catch { alert("Invalid backup file."); }
       };
       reader.readAsText(file);
       e.target.value = "";
